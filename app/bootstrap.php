@@ -321,7 +321,7 @@ function sessionHoursInput(mixed $hours): int {
     if(!is_int($hours)||$hours<1||$hours>168)fail(422,'Die Anmeldedauer muss zwischen 1 und 168 Stunden liegen.');return $hours;
 }
 function settings(): array {
-    $out = []; foreach (all('SELECT * FROM settings') as $r) $out[$r['key']] = json_decode($r['value'], true); return $out;
+    $out = []; foreach (all("SELECT * FROM settings WHERE key NOT IN ('academy_crm','academy_crm_read')") as $r) $out[$r['key']] = json_decode($r['value'], true); return $out;
 }
 function phpExecutionMode(): string {
     return (settings()['php_execution_mode'] ?? 'browser') === 'server' ? 'server' : 'browser';

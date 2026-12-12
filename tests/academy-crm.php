@@ -88,6 +88,50 @@ reject(403, fn()=>verifyCrmRead($body, $time, $nonce, $sign($time, $nonce, $body
 
 echo "Academy CRM lead projection, status, consent, and signed-read checks passed.\n";
 
+// Managed secrets override legacy configuration even when the most recent action is a revocation.
+putenv('ACADEMY_CRM_SECRET='.$secret);
+$server = academyCrmStatus();
+check($server['source']==='server' && $server['configured'], 'Legacy installation is still connected');
+$replace = ['operation'=>'rotate','version'=>$server['version']];
+reject(403,fn()=>changeAcademyCrm(['role'=>'teacher'],$replace));
+reject(422,fn()=>changeAcademyCrm($admin,['operation'=>'create','version'=>$server['version']]));
+$managed = changeAcademyCrm($admin,$replace);
+reject(409,fn()=>changeAcademyCrm($admin,$replace));
+check(strlen($managed['secret'])===64 && ctype_xdigit($managed['secret']), '256-bit random secret');
+check($managed['status']===academyCrmStatus() && !isset($managed['status']['secret']), 'Only generation returns the secret');
+check(!isset(settings()['academy_crm']), 'Integration is excluded from generic settings');
+check(!str_contains(json_encode(all("SELECT value FROM settings")), $managed['secret']), 'Stored secret is encrypted');
+$verify = static function(string $key) use ($body): string {
+    $time = (string)time();
+    $nonce = id();
+    return verifyCrmRead($body,$time,$nonce,hash_hmac('sha256',"academy-leads.v1\n$time\n$nonce\n$body",$key));
+};
+reject(403,fn()=>$verify($secret));
+$version = $verify($managed['secret']);
+reject(422,fn()=>academyCrmRead(['page'=>-1], $version));
+check(academyCrmStatus()['lastRead']===null,'Failed filter does not confirm a connection');
+$feed = academyCrmRead(['page'=>1],$verify($managed['secret']));
+$confirmed = academyCrmStatus();
+check($feed['total']===1 && $confirmed['lastRead'] && $confirmed['readId'], 'Confirmed read records success');
+check(!isset(settings()['academy_crm_read']), 'Read state stays private');
+academyCrmRead([], $verify($managed['secret']));
+check(academyCrmStatus()['readId']!==$confirmed['readId'],'Consecutive reads can be distinguished');
+$fresh = changeAcademyCrm($admin,['operation'=>'rotate','version'=>$version]);
+check(!$fresh['status']['lastRead'] && $fresh['secret']!==$managed['secret'],'Rotation resets the access indicator');
+reject(403,fn()=>academyCrmRead([], $version));
+reject(403,fn()=>$verify($managed['secret']));
+$revoke = ['operation'=>'revoke','version'=>$verify($fresh['secret'])];
+$revoked = changeAcademyCrm($admin,$revoke);
+check(!isset($revoked['secret']) && !$revoked['status']['configured'], 'Revocation removes the current key');
+reject(403,fn()=>$verify($fresh['secret']));
+reject(403,fn()=>$verify($secret));
+$created = changeAcademyCrm($admin,['operation'=>'create','version'=>$revoked['status']['version']]);
+check($verify($created['secret'])===$created['status']['version'], 'Can reconnect after revocation');
+$events = all("SELECT event, details FROM events WHERE event LIKE 'admin.crm.%'");
+check(array_column($events,'event')===['admin.crm.rotate','admin.crm.rotate','admin.crm.revoke','admin.crm.create']
+    && array_unique(array_column($events,'details'))===['[]'], 'Audit trail without key material');
+echo "CRM secret configuration, rotation, revocation, stale changes and signed status checks passed.\n";
+
 if (isset($argv[1])) {
     $entry = realpath($argv[1].'/endpoints/dashboard/academy-leads.php');
     check($entry !== false, 'Supply the ECTRO-CRM checkout as the first argument');

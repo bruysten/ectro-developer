@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/bootstrap.php';
 require_once __DIR__.'/mail.php';
+require_once __DIR__.'/academy-crm.php';
 
 const ACADEMY_CONTACT='hello@intelligence-gmbh.com';
 const LEAD_STATES=['new','working','contacted','won','closed','withdrawn'];
@@ -64,16 +65,4 @@ function manageAcademyLead(array $admin,array $data):array {
         audit($admin['id'],$delete?'lead.deleted':'lead.updated',['id'=>$id,'status'=>$status]);
         return ['ok'=>true];
     });
-}
-
-function academyCrmKey():string {
-    return (string)(getenv('ACADEMY_CRM_SECRET') ?: (config()['academy_crm_secret']??''));
-}
-function verifyCrmRead(string $body,string $time,string $nonce,string $signature):void {
-    $key=academyCrmKey();
-    if(strlen($key)<32 || !ctype_digit($time) || abs(time()-(int)$time)>60 || !preg_match('/^[a-f0-9]{32}$/D',$nonce)
-        || !hash_equals(hash_hmac('sha256',"academy-leads.v1\n$time\n$nonce\n$body",$key),$signature)) fail(403,'Forbidden');
-    $hash=hash('sha256','crm-read:'.$nonce);
-    query('DELETE FROM rate_limits WHERE expires < ?',[time()]);
-    if(!query('INSERT OR IGNORE INTO rate_limits(key,hits,expires) VALUES(?,1,?)',[$hash,time()+125])->rowCount())fail(403,'Forbidden');
 }
