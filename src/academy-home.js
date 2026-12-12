@@ -1,3 +1,4 @@
+import {ui} from './address.js';
 import {academyContent} from './academy-content.js';
 import {mountDispatchLab} from './academy-dispatch.js';
 import {orbit} from './academy-orbit.js';
@@ -57,7 +58,7 @@ export function academyHome(root,{api}){
         <h2>${t('Ein Auftrag. Sechs Schritte. <em>Ein besserer Ablauf.</em>','One order. Six steps. <em>A better workflow.</em>')}</h2>
         <div class="ac-phases">${cycle.map(([name],i)=>`<button data-phase="${i}"><small>${num(i)}</small>${name}</button>`).join('')}</div>
         <div id="ac-phase" aria-live="polite"></div>
-        <div class="ac-check"><div><h3>${t('Wo stehen Sie heute?','Where are you today?')}</h3><p>${t('Für Sie, Ihr Team oder Ihre Organisation.','For you, your team or your organisation.')}</p></div><a class="ac-btn" href="${check}">${t('Selbstcheck starten','Start self-assessment')} <span>↗</span></a></div>
+        <div class="ac-check"><div><h3>${t('Wo stehen Sie heute?','Where are you today?')}</h3><p>${t(ui('Für Sie, Ihr Team oder Ihre Organisation.'),'For you, your team or your organisation.')}</p></div><a class="ac-btn" href="${check}">${t('Selbstcheck starten','Start self-assessment')} <span>↗</span></a></div>
       </section>
       <div class="ac-tint"><section id="people" class="ac-wrap ac-section">
         <small>04 / ${t('Ihre Ansprechpartner','Your contacts')}</small>

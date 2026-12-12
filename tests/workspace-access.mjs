@@ -59,8 +59,32 @@ for(const admin of [false,true]){
 // A successful fresh login must arm the boundary timer too, without requiring
 // the learner to reload the page first.
 const loginSource=source.match(/\$\('#login-form'\)\.onsubmit=(async e=>\{.*\});/)[1];
-const loginContext={armed:0,routed:0,submit:{disabled:false},error:{textContent:''}};
-const loginSubmit=new Function('$','FormData','context',`let user,csrf,flags,accessScreen=true,accessRefreshPending=true;const setup=false,admin=false;const api=async()=>({user:{must_change_password:false},features:{files:true},csrf:'fixture'}),armAccessWindow=()=>context.armed++,shell=()=>{},route=async()=>context.routed++,uiError=x=>x;return ${loginSource};`)(selector=>selector==='button[type="submit"]'?loginContext.submit:loginContext.error,class{*[Symbol.iterator](){yield ['email','fixture@example.test'];yield ['password','test-only'];}},loginContext);
-await loginSubmit({preventDefault(){},target:{}});
-assert.equal(loginContext.armed,1);assert.equal(loginContext.routed,1);assert.equal(loginContext.submit.disabled,false);assert.equal(loginContext.error.textContent,'');
+const returnHelpers=source.slice(source.indexOf('function teamCheckReturn()'),source.indexOf('async function boot()'));
+for(const [search,redirect,join] of [
+  ['',null,false],
+  ['?teamcheck=join&lang=en','/teamcheck/?lang=en&join=1&resume=1',true],
+  ['?teamcheck=dashboard','/teamcheck/?lang=de',false],
+  ['?teamcheck=other',null,false],
+]){
+  const context={armed:0,routed:0,target:null,submit:{disabled:false},error:{textContent:''}};
+  const loginSubmit=new Function('$','FormData','context','location',`
+    let user,csrf,flags,accessScreen=true,accessRefreshPending=true;
+    const setup=false,admin=false;
+    const api=async(action,data)=>{
+      context.join=data.resume_team_check;
+      return {user:{must_change_password:false},features:{files:true},csrf:'fixture'};
+    },armAccessWindow=()=>context.armed++,shell=()=>{},route=async()=>context.routed++,uiError=x=>x;
+    ${returnHelpers}
+    return ${loginSource};
+  `)(selector=>selector==='button[type="submit"]'?context.submit:context.error,
+    class{*[Symbol.iterator](){yield ['email','fixture@example.test'];yield ['password','test-only'];}},
+    context,{search,replace(target){context.target=target;}});
+  await loginSubmit({preventDefault(){},target:{}});
+  assert.equal(context.armed,1);
+  assert.equal(context.routed,redirect ? 0 : 1);
+  assert.equal(context.join,join);
+  assert.equal(context.target,redirect);
+  assert.equal(context.submit.disabled,false);
+  assert.equal(context.error.textContent,'');
+}
 console.log('Workspace visibility checks passed: membership snapshots, revoked selections, route grants and API error/context propagation.');
