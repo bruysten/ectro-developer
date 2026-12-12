@@ -97,7 +97,7 @@
     {
       "id": "work",
       "label": "Arbeitsabläufe",
-      "title": "Wie werden wiederkehrende Aufgaben erledigt?",
+      "title": "Wie läuft eine Routineaufgabe ab?",
       "criteria": [
         "workflows",
         "processes",
@@ -107,7 +107,7 @@
     {
       "id": "tools",
       "label": "Werkzeuge",
-      "title": "Wie selbstverständlich werden digitale Werkzeuge genutzt?",
+      "title": "Wie nutzen Sie digitale Werkzeuge?",
       "criteria": [
         "cloud",
         "collaboration",
@@ -117,7 +117,7 @@
     {
       "id": "decisions",
       "label": "Entscheidungen",
-      "title": "Welche Rolle spielen Daten bei Entscheidungen?",
+      "title": "Wie entscheiden Sie mit Daten?",
       "criteria": [
         "data_decisions",
         "reporting",
@@ -127,7 +127,7 @@
     {
       "id": "learning",
       "label": "Kompetenzen",
-      "title": "Wie entwickelt sich digitales Können?",
+      "title": "Wie lernen Sie voneinander?",
       "criteria": [
         "knowledge",
         "solutions",
@@ -137,7 +137,7 @@
     {
       "id": "data",
       "label": "Daten & Übergaben",
-      "title": "Wie verlässlich fließen Informationen?",
+      "title": "Kommen Daten richtig an?",
       "criteria": [
         "quality",
         "cross_processes",
@@ -147,7 +147,7 @@
     {
       "id": "culture",
       "label": "Zusammenarbeit",
-      "title": "Wie arbeiten und lernen Teams miteinander?",
+      "title": "Wie arbeiten Sie zusammen?",
       "criteria": [
         "digital_first",
         "networked_teams",
@@ -157,7 +157,7 @@
     {
       "id": "change",
       "label": "Veränderung",
-      "title": "Wie wird aus einer Idee eine Verbesserung?",
+      "title": "Wie setzen Sie Ideen um?",
       "criteria": [
         "agile",
         "values",
@@ -167,7 +167,7 @@
     {
       "id": "ecosystem",
       "label": "Vernetzung",
-      "title": "Wie weit reicht die digitale Zusammenarbeit?",
+      "title": "Wie arbeiten Sie mit Partnern?",
       "criteria": [
         "integration",
         "partners",
@@ -177,7 +177,7 @@
     {
       "id": "ai_use",
       "label": "KI im Betrieb",
-      "title": "Was übernimmt KI bereits im Regelbetrieb?",
+      "title": "Wo nutzen Sie KI im Alltag?",
       "criteria": [
         "ai_core",
         "ai_prediction",
@@ -187,7 +187,7 @@
     {
       "id": "ai_org",
       "label": "KI & Organisation",
-      "title": "Wie ist KI organisatorisch eingebettet?",
+      "title": "Wer prüft, wie KI wirkt?",
       "criteria": [
         "ai_autonomy",
         "ai_learning",
@@ -200,210 +200,210 @@
       "id": "workflows",
       "stage": 1,
       "original": "Einführung digitaler Workflows",
-      "prompt": "Wiederkehrende Aufgaben haben einen festgelegten digitalen Ablauf.",
+      "prompt": "Wir haben einen festen digitalen Ablauf für wiederkehrende Aufgaben.",
       "action": "Einen häufigen Vorgang mit Auslöser, Zuständigkeit und digitalem Ablauf dokumentieren."
     },
     {
       "id": "processes",
       "stage": 1,
       "original": "Digitalisierung von Prozessen",
-      "prompt": "Prozesse werden digital bearbeitet, statt Papier nur durch E-Mail-Anhänge zu ersetzen.",
+      "prompt": "Wir bearbeiten Vorgänge von Anfang bis Ende digital.",
       "action": "Einen papierbasierten Prozess durch einen gemeinsam bearbeitbaren digitalen Ablauf ersetzen."
     },
     {
       "id": "automation",
       "stage": 2,
       "original": "Erste Automatisierungen in einfachen Prozessen",
-      "prompt": "Einfache Routinen laufen automatisch, zum Beispiel Erinnerungen oder Datenübernahmen.",
+      "prompt": "Erinnerungen oder Datenübernahmen laufen automatisch.",
       "action": "Eine wiederkehrende manuelle Routine automatisieren und die Zeitersparnis prüfen."
     },
     {
       "id": "cloud",
       "stage": 1,
       "original": "Experimentieren mit Cloud",
-      "prompt": "Cloud-Dienste wurden in konkreten Arbeitsabläufen praktisch erprobt.",
+      "prompt": "Wir haben Cloud-Dienste an echten Aufgaben getestet.",
       "action": "Einen geeigneten Cloud-Anwendungsfall in einem begrenzten Pilot testen."
     },
     {
       "id": "collaboration",
       "stage": 1,
       "original": "Kollaborationstools",
-      "prompt": "Gemeinsame digitale Arbeitsräume werden im Alltag tatsächlich genutzt.",
+      "prompt": "Wir arbeiten regelmäßig in gemeinsamen digitalen Arbeitsräumen.",
       "action": "Für ein Team einen gemeinsamen Arbeitsraum und klare Nutzungsregeln vereinbaren."
     },
     {
       "id": "acceptance",
       "stage": 2,
       "original": "Akzeptanz digitaler Tools und Prozesse steigt",
-      "prompt": "Digitale Werkzeuge und Abläufe werden von den Mitarbeitenden angenommen.",
+      "prompt": "Die Mitarbeitenden nutzen die vereinbarten digitalen Abläufe.",
       "action": "Nutzungshürden im Team erheben und eine konkrete Verbesserung gemeinsam testen."
     },
     {
       "id": "data_decisions",
       "stage": 2,
       "original": "Entscheidungen basieren teilweise auf digitalen Daten",
-      "prompt": "Bei Entscheidungen werden digitale Daten nachvollziehbar herangezogen.",
+      "prompt": "Wir können zeigen, welche Daten zu einer Entscheidung geführt haben.",
       "action": "Eine wiederkehrende Entscheidung mit einer passenden Datenquelle verbinden."
     },
     {
       "id": "reporting",
       "stage": 3,
       "original": "Einführung von datengestützten Reporting-Systemen",
-      "prompt": "Regelmäßige Berichte beziehen ihre Kennzahlen aus festgelegten Datenquellen.",
+      "prompt": "Für jede Kennzahl im Bericht kennen wir die Datenquelle.",
       "action": "Für einen wiederkehrenden Bericht Quelle, Kennzahl und Aktualisierung festlegen."
     },
     {
       "id": "analysis",
       "stage": 3,
       "original": "Effektivere Entscheidungsfindung durch Datenanalyse",
-      "prompt": "Datenanalysen fließen nachweisbar in Entscheidungen und deren Überprüfung ein.",
+      "prompt": "Wir prüfen mit Daten, ob unsere Entscheidungen wirken.",
       "action": "Eine Entscheidung mit einer Analyse begründen und die Wirkung später überprüfen."
     },
     {
       "id": "knowledge",
       "stage": 2,
       "original": "Aufbau von digitalem Wissen bei Mitarbeitern",
-      "prompt": "Mitarbeitende bauen digitales Wissen auf und geben es weiter.",
+      "prompt": "Wir teilen neu erworbenes digitales Wissen mit anderen.",
       "action": "Ein häufiges digitales Problem gemeinsam lösen und die Lösung zugänglich festhalten."
     },
     {
       "id": "solutions",
       "stage": 2,
       "original": "Fokus auf Problemlösung mit digitalen Mitteln",
-      "prompt": "Teams wählen digitale Lösungen gezielt für konkrete Arbeitsprobleme.",
+      "prompt": "Wir wählen digitale Werkzeuge passend zur Aufgabe aus.",
       "action": "Ein Arbeitsproblem benennen, ein digitales Hilfsmittel testen und den Nutzen bewerten."
     },
     {
       "id": "training",
       "stage": 3,
       "original": "Systematische Weiterbildung der Mitarbeiter zu digitalen Kompetenzen",
-      "prompt": "Digitale Weiterbildung wird nach Bedarf geplant und regelmäßig durchgeführt.",
+      "prompt": "Wir üben regelmäßig die digitalen Fähigkeiten, die uns fehlen.",
       "action": "Kompetenzbedarf im Team erfassen und einen regelmäßigen Lerntermin mit Praxisaufgaben planen."
     },
     {
       "id": "quality",
       "stage": 3,
       "original": "Bewusstsein für Datenqualität und Datensicherheit entsteht",
-      "prompt": "Datenqualität und Datensicherheit werden im Alltag konkret berücksichtigt.",
+      "prompt": "Wir prüfen die Qualität unserer Daten und schützen sensible Angaben.",
       "action": "Für einen wichtigen Datenbestand Qualitätsregeln, Zugriffsrechte und Verantwortliche festlegen."
     },
     {
       "id": "cross_processes",
       "stage": 3,
       "original": "Abteilungsübergreifende digitale Prozesse werden etabliert",
-      "prompt": "Digitale Abläufe verbinden Abteilungen mit klaren Übergaben.",
+      "prompt": "Bei digitalen Übergaben ist klar, wer als Nächstes übernimmt.",
       "action": "Eine Übergabe zwischen zwei Abteilungen gemeinsam durchgängig gestalten."
     },
     {
       "id": "realtime",
       "stage": 5,
       "original": "Echtzeit-Datennutzung in Entscheidungsprozessen",
-      "prompt": "Für zeitkritische Entscheidungen aktualisieren sich die benötigten Daten sofort, ohne manuelle Zusammenstellung.",
+      "prompt": "Für schnelle Entscheidungen stehen uns automatisch aktuelle Daten bereit.",
       "action": "Bei einer zeitkritischen Entscheidung Aktualität und Bereitstellung der Daten prüfen."
     },
     {
       "id": "digital_first",
       "stage": 4,
       "original": "Digital-first-Mentalität in der Organisation verankert",
-      "prompt": "Bei neuen Aufgaben wird eine passende digitale Arbeitsweise zuerst geprüft.",
+      "prompt": "Bei neuen Aufgaben prüfen wir zuerst, was digital möglich ist.",
       "action": "Bei einer neuen Aufgabe die digitale Arbeitsweise ausdrücklich mitplanen."
     },
     {
       "id": "networked_teams",
       "stage": 4,
       "original": "Teams arbeiten vernetzt und flexibel",
-      "prompt": "Teams arbeiten über Abteilungsgrenzen hinweg vernetzt und flexibel zusammen.",
+      "prompt": "Wir lösen Aufgaben gemeinsam mit anderen Bereichen.",
       "action": "Ein bereichsübergreifendes Team mit gemeinsamen Zielen und Arbeitsräumen aufsetzen."
     },
     {
       "id": "innovation",
       "stage": 4,
       "original": "Offener Umgang mit Innovation und Experimenten",
-      "prompt": "Ideen und Experimente können offen eingebracht und ausgewertet werden.",
+      "prompt": "Wir können Ideen offen vorschlagen und auch gescheiterte Versuche besprechen.",
       "action": "Ein kleines Experiment mit Hypothese, Zeitrahmen und gemeinsamer Auswertung vereinbaren."
     },
     {
       "id": "agile",
       "stage": 4,
       "original": "Agile Methoden sind in Projekten Standard",
-      "prompt": "Projekte arbeiten üblicherweise in kurzen Lern- und Verbesserungszyklen.",
+      "prompt": "Wir prüfen und verbessern Projekte in kurzen Abständen.",
       "action": "Ein Projekt in kurze überprüfbare Arbeitsschritte mit regelmäßiger Rückschau aufteilen."
     },
     {
       "id": "values",
       "stage": 4,
       "original": "Unternehmenswerte betonen die Bedeutung digitaler Transformation",
-      "prompt": "Führung und gemeinsame Werte unterstützen die digitale Weiterentwicklung konkret.",
+      "prompt": "Unsere Führungskräfte schaffen Zeit zum Lernen und Ausprobieren.",
       "action": "Mit der Führung ein konkretes Ziel und Zeit für digitale Weiterentwicklung vereinbaren."
     },
     {
       "id": "experimentation",
       "stage": 5,
       "original": "Experimentieren mit neuen Technologien wie Blockchain und KI",
-      "prompt": "Neue Technologien werden gezielt erprobt und anhand ihres Nutzens bewertet.",
+      "prompt": "Wir testen neue Technik und prüfen, was sie im Alltag bringt.",
       "action": "Eine neue Technologie anhand eines echten Problems mit messbarem Erfolgskriterium testen."
     },
     {
       "id": "integration",
       "stage": 5,
       "original": "Vollständig integrierte Systeme",
-      "prompt": "Die relevanten Systeme sind durchgängig verbunden; Daten müssen nicht erneut abgetippt werden.",
+      "prompt": "Unsere Systeme tauschen Daten aus, ohne dass wir sie erneut eintippen.",
       "action": "Im Landscape Lab die Systeme und manuellen Datenübergaben erfassen; eine Lücke priorisieren."
     },
     {
       "id": "partners",
       "stage": 5,
       "original": "Zusammenarbeit in digitalen Netzwerken mit Partnern und Kunden",
-      "prompt": "Digitale Zusammenarbeit und Datenflüsse schließen Partner und Kunden ein.",
+      "prompt": "Wir tauschen Daten mit Kunden und Partnern digital aus.",
       "action": "Eine digitale Übergabe mit einem Partner oder Kunden gemeinsam verbessern."
     },
     {
       "id": "personalization",
       "stage": 5,
       "original": "Kundenzentrierung durch datenbasierte Personalisierung",
-      "prompt": "Kundenangebote oder Services werden anhand geeigneter Daten gezielt angepasst.",
+      "prompt": "Wir nutzen Daten, um Angebote auf Kunden abzustimmen.",
       "action": "Für einen Touchpoint prüfen, welche datenbasierte Anpassung Kunden tatsächlich hilft."
     },
     {
       "id": "ai_core",
       "stage": 6,
       "original": "Vollautomatisierte Abläufe in Kernbereichen",
-      "prompt": "KI ermöglicht vollautomatisierte Abläufe in einem wesentlichen Kernbereich.",
+      "prompt": "KI steuert einen wichtigen Ablauf vollständig automatisch.",
       "action": "Einen Kernprozess und sinnvolle Automatisierungsgrenzen bestimmen; Nutzen und Fehlerfälle im Pilot prüfen."
     },
     {
       "id": "ai_prediction",
       "stage": 6,
       "original": "KI-gestützte Vorhersage- und Optimierungssysteme",
-      "prompt": "KI-gestützte Vorhersagen oder Optimierungen werden im laufenden Betrieb verwendet.",
+      "prompt": "Wir nutzen KI im Alltag für Prognosen oder zur Optimierung.",
       "action": "Eine Vorhersage oder Optimierung gegen eine einfache Referenz testen, bevor sie Entscheidungen beeinflusst."
     },
     {
       "id": "ai_chatbots",
       "stage": 6,
       "original": "LLM-basierte Chatbots für Kunden und Mitarbeiter",
-      "prompt": "LLM-basierte Assistenten unterstützen Kunden und Mitarbeitende im Alltag.",
+      "prompt": "KI-Assistenten beantworten Fragen von Kunden oder Mitarbeitenden.",
       "action": "Für einen klar begrenzten Assistenzfall Wissen, Qualitätsprüfungen und einen menschlichen Kontakt festlegen."
     },
     {
       "id": "ai_autonomy",
       "stage": 6,
       "original": "Autonome Entscheidungsfindung in wiederholbaren Prozessen",
-      "prompt": "KI trifft wiederkehrende Entscheidungen innerhalb festgelegter Grenzen; Verantwortliche können eingreifen.",
+      "prompt": "KI entscheidet in klaren Grenzen. Verantwortliche können eingreifen.",
       "action": "Für eine wiederkehrende KI-Entscheidung Grenzen, Zuständigkeit und Eingriffsmöglichkeiten vereinbaren."
     },
     {
       "id": "ai_learning",
       "stage": 6,
       "original": "KI-Modelle entwickeln kontinuierlich neues Wissen",
-      "prompt": "Neue Daten und Rückmeldungen verbessern KI-Modelle oder ihre Wissensbasis regelmäßig; die Qualität wird geprüft.",
+      "prompt": "Wir verbessern die KI mit Rückmeldungen und prüfen ihre Antworten erneut.",
       "action": "Einen überprüfbaren Ablauf für neue Daten, Feedback, Aktualisierung und Qualitätstests einrichten."
     },
     {
       "id": "ai_value",
       "stage": 6,
       "original": "Nachhaltige und innovative Nutzung von Technologie für Wettbewerbsvorteile",
-      "prompt": "Der dauerhafte Nutzen von KI für Innovation und Wettbewerbsfähigkeit wird überprüft.",
+      "prompt": "Wir messen regelmäßig, ob KI dauerhaft einen Nutzen bringt.",
       "action": "Für einen KI-Anwendungsfall Nutzen, Aufwand und langfristige Tragfähigkeit regelmäßig gemeinsam bewerten."
     }
   ]

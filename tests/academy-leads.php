@@ -145,4 +145,31 @@ expectLead($first['total'] === 28 && count($first['items']) === 25 && count($sec
     !array_intersect(array_column($first['items'], 'id'), array_column($second['items'], 'id')), 'Stable pages contain distinct records with a consistent total');
 rejectsLead(422, fn() => academyLeadList(['status'=>'invalid']));
 rejectsLead(422, fn() => academyLeadList(['page'=>0]));
+
+// Separate delivery from consulting consent and score sharing in all three perspectives.
+foreach ([['personal',''],['team','lead'],['team','member'],['organization','area'],['organization','whole']] as [$scope,$role]) {
+    $address = "case-$scope-$role@example.test";
+    $a = array_fill_keys(array_keys(checkCatalogue(false,$scope)['criteria']), 'partial');
+    $input = ['scope'=>$scope,'role'=>$role,'answers'=>$a,'email'=>$address,'lang'=>'de','contact'=>true,'shareResult'=>true,'delivery'=>true];
+    $before = count($messages);
+    $peek = checkSubmit([...$input,'preview'=>true], $mail, $cfg, $send);
+    expectLead(!empty($peek['tips']['en']['week']) && !empty($peek['tips']['de']['insight']) && $before===count($messages), 'Bilingual actionable preview');
+    rejectsLead(422,fn()=>checkSubmit([...$input,'role'=>'wrong'], $mail, $cfg, $send));
+    rejectsLead(422,fn()=>checkSubmit([...$input,'delivery'=>false], $mail, $cfg, $send));
+    checkSubmit($input,$mail,$cfg,$send);
+    $msg = $messages[$before];
+    expectLead(str_contains($msg['HTMLPart'],'src="cid:'.READINESS_CHART_ID.'"') && str_contains($msg['HTMLPart'],'CRM'), 'Chart and permission in report');
+    expectLead(preg_match('~#confirm=([^&\s]+)&result=1~',$msg['TextPart'],$match)===1,'Score sharing must be disclosed in the confirmation');
+    $confirmation=['confirm'=>rawurldecode($match[1])];
+    rejectsLead(422,fn()=>checkSubmit($confirmation,$mail,$cfg,$send));
+    expectLead(!academyLeadList(['search'=>$address],true)['total'],'No score or lead before explicit opt-in');
+    checkSubmit($confirmation+['acceptResult'=>true],$mail,$cfg,$send);
+    $crm=academyLeadList(['search'=>$address],true)['items'][0];
+    $report = checkRoleReport($a,false,$scope,$role);
+    expectLead(str_ends_with($crm['message'],$report['range'].' / 7') && !str_contains($crm['message'],array_key_first($a)), 'Only the overall result goes to CRM');
+    expectLead(!str_contains($messages[$before+1]['TextPart'],$crm['message']), 'Internal email does not contain the score');
+}
+rejectsLead(422,fn()=>checkSubmit([...$input,'scope'=>'personal','role'=>'','preview'=>true],$mail,$cfg,$send));
+rejectsLead(422,fn()=>checkSubmit([...$input,'scope'=>'unrecognised'], $mail, $cfg, $send));
+
 echo "$checks Academy lead and public readiness delivery checks passed.\n";

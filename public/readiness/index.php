@@ -6,6 +6,17 @@ secureHeaders();
 header('Cache-Control: no-store');
 sessionStart();
 $csrfToken = $_SESSION['csrf'];
+$groupMode = ($_GET['group']??'')==='1';
+$lang = ($_GET['lang'] ?? '') === 'en' ? 'en' : 'de';
+$group = null;
+if ($groupMode) {
+    require_once __DIR__.'/../../app/team-check.php';
+    $group = teamCheckContext();
+    if (!$group && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+        header('Location: /teamcheck/?lang='.$lang, true, 303);
+        exit;
+    }
+}
 session_write_close();
 $cfg = config() + [
     'readiness_privacy_url' => 'https://ectro-academy.de/privacy.php',
@@ -22,10 +33,21 @@ $delivery = checkDelivery($mail, $cfg);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         csrf();
-        session_write_close();
-        rateLimit('readiness', 30, 3600);
+
         if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 8192) fail(413, 'Request too large');
         $data = input();
+        if ($groupMode) {
+            if (!$group || ($data['round']??null)!==$group['roundId'] || ($data['share']??null)!==true) fail(403,'Invalid invitation');
+            if (!is_array($data['answers']??null)) fail(422,'Missing answers');
+            teamCheckSubmit($data['answers'],$group['roundId']);
+            session_write_close();
+            jsonOut(['submitted'=>true]);
+        }
+        session_write_close();
+        if (isset($data['round']) || isset($data['share'])) fail(400,'Wrong endpoint');
+        // Shared classroom networks need room for previews. Mail has its own address limit.
+        if (($data['preview']??false)===true && !isset($data['confirm'])) rateLimit('readiness-preview', 300, 3600);
+        else rateLimit('readiness', 30, 3600);
         $result = checkSubmit($data, $mail, $cfg);
         if (isset($result['preview'])) $result['delivery']=$delivery;
         jsonOut($result);
@@ -42,25 +64,26 @@ if (!in_array($_SERVER['REQUEST_METHOD'], ['GET','HEAD'], true)) {
     exit;
 }
 
-$lang = ($_GET['lang'] ?? '') === 'en' ? 'en' : 'de';
-$catalogues = ['de'=>checkCatalogue(false),'en'=>checkCatalogue(true)];
-foreach ($catalogues as $language => $catalogue) {
-    $catalogues[$language]['criteria'] = array_map(static fn(array $item) => $item[0], $catalogue['criteria']);
-    unset($catalogues[$language]['stages']);
+$scope = $groupMode ? 'team' : (in_array($_GET['scope']??'',CHECK_SCOPES,true) ? $_GET['scope'] : '');
+$view = ['lang'=>$lang, 'csrf'=>$csrfToken, 'delivery'=>$delivery, 'scope'=>$scope, 'group'=>$group];
+if ($scope !== '') {
+    foreach (['de','en'] as $language) {
+        $en = $language==='en';
+        $catalogue = checkCatalogue($en,$scope);
+        $catalogue['criteria'] = array_map(static fn(array $item) => $item[0], $catalogue['criteria']);
+        unset($catalogue['stages']);
+        $view['catalogues'][$language] = $catalogue;
+        $view['scenarios'][$language] = checkScenarios($en,$scope);
+        if (!$groupMode) {
+            $example = [];
+            $pattern = ['yes','partial','yes','partial','partial','yes','partial','partial','no','partial'];
+            foreach ($catalogue['questions'] as $i=>$question) {
+                foreach ($question['criteria'] as $j=>$id) $example[$id] = $pattern[($i+$j)%10];
+            }
+            $view['example'][$language] = checkReport($example,$en,$scope);
+        }
+    }
 }
-$example = [];
-$pattern = [
-    ['yes','yes','partial'], ['yes','yes','yes'], ['partial','no','partial'],
-    ['partial','yes','no'], ['yes','partial','no'], ['partial','yes','no'],
-    ['partial','yes','no'], ['partial','no','no'], ['no','no','partial'], ['no','no','no'],
-];
-foreach ($catalogues['de']['questions'] as $i=>$question) {
-    foreach ($question['criteria'] as $j=>$id) $example[$id] = $pattern[$i][$j];
-}
-$view = [
-    'lang'=>$lang, 'csrf'=>$csrfToken, 'delivery'=>$delivery, 'catalogues'=>$catalogues,
-    'example'=>['de'=>checkReport($example, false),'en'=>checkReport($example, true)],
-];
 $version = static fn(string $name): string => substr(hash_file('sha256', __DIR__.'/../assets/academy/'.$name), 0, 12);
 ?><!doctype html>
 <html lang="<?= $lang ?>">
@@ -68,7 +91,7 @@ $version = static fn(string $name): string => substr(hash_file('sha256', __DIR__
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf9f7">
-  <meta name="description" content="<?= $lang === 'en' ? 'Assess your organisation’s digital foundations and use of AI in ten steps and identify what to work on next.' : 'Schätzen Sie in zehn Schritten die digitalen Grundlagen und den KI-Einsatz Ihrer Organisation ein und finden Sie konkrete nächste Schritte.' ?>">
+  <meta name="description" content="<?= $lang === 'en' ? 'Explore digital skills and AI in your work, your team or your organisation. Try two real-world decisions and find your next step.' : 'Wo stehen Sie, Ihr Team oder Ihre Organisation bei Digitalisierung und KI? Treffen Sie zwei Praxisentscheidungen und entdecken Sie Ihren nächsten Schritt.' ?>">
   <title><?= $lang === 'en' ? 'Self-assessment' : 'Selbstcheck' ?> – ECTRO Academy</title>
   <link rel="icon" href="/assets/brand/logo-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/fonts/fonts.css">

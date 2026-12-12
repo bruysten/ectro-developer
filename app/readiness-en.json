@@ -1,6 +1,6 @@
 {
   "workflows":["Recurring tasks follow a defined digital workflow.","Document the trigger, owner and steps of one recurring task."],
-  "processes":["People work digitally throughout a process, beyond emailing attachments.","Replace one paper form with a shared digital workflow."],
+  "processes":["We handle the entire process digitally.","Replace one paper form with a shared digital workflow."],
   "automation":["Routine tasks such as reminders or data transfers run automatically.","Automate a recurring manual task and measure the time saved."],
   "cloud":["We have tested cloud services in real workflows.","Run a small pilot with a suitable cloud service."],
   "collaboration":["Teams regularly use shared digital workspaces.","Agree on one shared workspace and how the team will use it."],
@@ -16,17 +16,17 @@
   "realtime":["Data for time-sensitive decisions update immediately without manual work.","Check how current the data for a time-sensitive decision really are."],
   "digital_first":["When new tasks arise, we consider a digital approach first.","Include a digital approach when planning a new task."],
   "networked_teams":["Teams work flexibly across departmental boundaries.","Give a cross-functional team a shared goal and workspace."],
-  "innovation":["People can propose and evaluate ideas and experiments openly.","Set a hypothesis, deadline and joint review for a small experiment."],
+  "innovation":["We can suggest ideas and discuss failed experiments openly.","Set a hypothesis, deadline and joint review for a small experiment."],
   "agile":["Projects usually run in short cycles of learning and improvement.","Break one project into short steps with regular reviews."],
-  "values":["Leadership and shared values actively support digital development.","Agree on a digital goal and dedicated time with leadership."],
+  "values":["Our managers make time for learning and trying new tools.","Agree on a digital goal and dedicated time with leadership."],
   "experimentation":["We test new technologies and assess their practical value.","Test one technology on a real problem with a measurable goal."],
   "integration":["Our key systems are connected so data need no retyping.","Map your systems and prioritise one manual data transfer."],
   "partners":["Digital collaboration and data exchange include partners and customers.","Improve a digital handover with a partner or customer."],
   "personalization":["We adapt customer services or offers using relevant data.","Find one point where personalisation genuinely helps a customer."],
   "ai_core":["AI fully automates workflows in a core area of the business.","Define automation boundaries for a core process and test exceptions."],
   "ai_prediction":["We use AI forecasts or optimisation in daily operations.","Compare an AI prediction to a simple baseline."],
-  "ai_chatbots":["AI assistants based on language models support customers and staff.","Define knowledge sources, quality checks and human support for one assistant."],
+  "ai_chatbots":["AI assistants answer questions from customers or employees.","Define knowledge sources, quality checks and human support for one assistant."],
   "ai_autonomy":["AI makes recurring decisions within clear limits and people can intervene.","Define limits, ownership and intervention for one recurring AI decision."],
   "ai_learning":["We regularly update AI models or their knowledge using feedback and test quality.","Establish a review process for feedback, data updates and quality tests."],
-  "ai_value":["We check whether AI delivers lasting value for innovation and competitiveness.","Regularly review the cost and long-term value of one AI application."]
+  "ai_value":["We regularly measure whether AI delivers lasting benefits.","Regularly review the cost and long-term value of one AI application."]
 }

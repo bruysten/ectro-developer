@@ -1,7 +1,12 @@
-const { lang: defaultLang, csrf, delivery, catalogues, example } = JSON.parse(document.querySelector('#check-data').textContent);
+const { lang: defaultLang, csrf, delivery, catalogues, example, scope, group, scenarios } = JSON.parse(document.querySelector('#check-data').textContent);
 const main = document.querySelector('#main');
 const responses = ['yes', 'partial', 'no', 'unknown'];
 const answers = {};
+let role = scope==='team'?'member':scope==='organization'?'whole':'';
+const savedRole=new URLSearchParams(location.search).get('role');
+if (!group && ((scope==='team' && savedRole==='lead') || (scope==='organization' && savedRole==='area'))) role=savedRole;
+let stamp, tips, shareResult=false, historyOpen=false, storageFailed=false;
+const practice=[];
 const openExamples = new Set();
 
 let lang = defaultLang;
@@ -21,29 +26,18 @@ const language = {
   de: {
     privacy: 'Datenschutz', contactLink: 'Kontakt',
     title: 'Selbstcheck',
-    subtitle: 'Wo steht Ihre Organisation bei Digitalisierung und KI?',
-    intro: 'Schätzen Sie in zehn Themen ein, wie Ihre Teams digital arbeiten und wo KI bereits zum Einsatz kommt. Ihr Ergebnis zeigt Stärken und konkrete nächste Schritte.',
-    duration: 'Ca. 5 Minuten', length: '10 Themen', account: 'Ohne Anmeldung',
-    start: 'Selbstcheck starten', resume: 'Selbstcheck fortsetzen', sample: 'Beispielauswertung ansehen', sampleTag: 'Beispielauswertung', profile: 'Reifeprofil für Digitalisierung und KI',
+    length: '10 Themen', account: 'Ohne Anmeldung',
+    start: 'Selbstcheck starten', resume: 'Selbstcheck fortsetzen', sample: 'Beispielauswertung ansehen', sampleTag: 'Beispielauswertung',
     mailNote: 'Eine erste Einschätzung sehen Sie sofort. Den vollständigen Bericht erhalten Sie auf Wunsch per E-Mail.',
     anonymousNote: 'Ihre Vorschau erscheint sofort. Der Versand ist momentan nicht verfügbar.',
-    sampleIntro: 'So könnte die Auswertung einer Organisation aussehen, die bereits digital arbeitet und erste KI-Anwendungen erprobt.',
     example: 'Praxisbeispiel', choose: 'Wählen Sie für jede Aussage die Antwort, die heute am ehesten zutrifft.',
     statuses: ['Etabliert', 'Teilweise / Pilot', 'Noch nicht', 'Weiß ich nicht'],
     legend: ['Etabliert', 'Teilweise / Pilot', 'Noch nicht', 'Offen'],
     previous: 'Zurück', next: 'Weiter', review: 'Vorschau ansehen', overview: 'Zur Übersicht',
-    step: (n, total) => `Schritt ${n} von ${total}`, answered: n => `${n} von 30 beantwortet`,
+    step: (n, total) => `Schritt ${n} von ${total}`,
     requireAnswer: 'Bitte beantworten Sie die markierte Aussage. „Weiß ich nicht“ ist eine gültige Antwort.',
     finishTitle: 'Ihr Ergebnis', more: 'Wollen Sie mehr erfahren?',
-    mailLead: 'Ihr persönlicher Bericht zeigt, wie Sie in allen zehn Themen abschneiden und welche Schritte Ihrem Team jetzt weiterhelfen.',
-    complete: '30 von 30 Aussagen eingeschätzt', openPoints: n => n === 1 ? '1 Aussage noch offen' : n + ' von 30 Aussagen noch offen',
     possible: 'Mögliche Spanne', unclear: 'Noch offen',
-    strength: topic => 'Im Bereich „' + topic + '“ haben Sie bereits alle drei Praktiken im Alltag verankert.',
-    allYes: 'Alle zehn Bereiche sind in Ihrer Organisation etabliert. Wie schätzt ein zweites Team dieselben Abläufe ein?',
-    allOpen: 'Für eine erste Einordnung fehlen noch Angaben. Gehen Sie die Fragen gemeinsam an einem konkreten Fall durch.',
-    foundation: 'Beginnen Sie mit einem wiederkehrenden Vorgang. Wie läuft er heute ab und wer übernimmt welchen Schritt?',
-    pilots: n => (n === 1 ? 'Eine Praxis ist' : n + ' Praktiken sind') + ' teilweise umgesetzt. Was braucht Ihr Team, um daraus Routine zu machen?',
-    established: n => (n === 1 ? 'Eine von 30 Praktiken ist' : n + ' von 30 Praktiken sind') + ' bereits etabliert. Wo könnte ein zweites Team davon profitieren?',
     email: 'Ihre E-Mail-Adresse', consent: 'Ich willige ein, dass die intelligence GmbH meine E-Mail-Adresse und Auswertung über Mailjet verarbeitet, um mir den Bericht zu senden.',
     contact: 'Ich möchte zusätzlich per E-Mail zu passenden Angeboten beraten werden. Das bestätige ich separat per Link (optional).',
     mailButton: 'Bericht per E-Mail erhalten', sending: 'Einen Moment …', edit: 'Antworten ändern',
@@ -64,29 +58,18 @@ const language = {
   en: {
     privacy: 'Privacy', contactLink: 'Contact',
     title: 'Self-assessment',
-    subtitle: 'Where does your organisation stand on digital practices and AI?',
-    intro: 'Explore ten topics covering how your teams work digitally and where they already use AI. Your results identify strengths and practical next steps.',
-    duration: 'About 5 minutes', length: '10 topics', account: 'No sign-in',
-    start: 'Start self-assessment', resume: 'Resume self-assessment', sample: 'View a sample report', sampleTag: 'Sample report', profile: 'Digital skills and AI use',
+    length: '10 topics', account: 'No sign-in',
+    start: 'Start self-assessment', resume: 'Resume self-assessment', sample: 'View a sample report', sampleTag: 'Sample report',
     mailNote: 'See your preview immediately. Request the full report by email if you wish.',
     anonymousNote: 'See your preview immediately. Email delivery is currently unavailable.',
-    sampleIntro: 'This example shows an organisation that already works digitally and is piloting its first AI applications.',
     example: 'Practical example', choose: 'For each statement, choose the answer that best describes where you are today.',
     statuses: ['Established', 'Partial / pilot', 'Not yet', 'I don’t know'],
     legend: ['Established', 'Partial / pilot', 'Not yet', 'Unknown'],
     previous: 'Back', next: 'Continue', review: 'View preview', overview: 'Back to overview',
-    step: (n, total) => `Step ${n} of ${total}`, answered: n => `${n} of 30 answered`,
+    step: (n, total) => `Step ${n} of ${total}`,
     requireAnswer: 'Please answer the highlighted statement. “I don’t know” is a valid answer.',
     finishTitle: 'Your result', more: 'Want to see more?',
-    mailLead: 'Your personal report shows how you did across all ten topics and suggests practical next steps for your team.',
-    complete: '30 of 30 statements assessed', openPoints: n => n === 1 ? '1 statement still open' : n + ' of 30 statements still open',
     possible: 'Possible range', unclear: 'Still open',
-    strength: topic => 'One of your strengths is “' + topic + '”. All three practices are already established.',
-    allYes: 'All ten areas are established. How would a second team assess the same workflows?',
-    allOpen: 'There is too little information for an assessment yet. Try answering together using a real example.',
-    foundation: 'Start with one recurring task. How does it work today, and who handles each step?',
-    pilots: n => (n === 1 ? 'One practice is' : n + ' practices are') + ' partly in place. What would help your team make them routine?',
-    established: n => (n === 1 ? 'One of 30 practices is' : n + ' of 30 practices are') + ' established. Where could another team benefit?',
     email: 'Your email address', consent: 'I agree that intelligence GmbH may process my email address and assessment through Mailjet to send me my report.',
     contact: 'I’d also like advice about relevant programmes by email. I’ll confirm via a separate link (optional).',
     mailButton: 'Email me my report', sending: 'Please wait …', edit: 'Edit answers',
@@ -126,8 +109,13 @@ function privacyURL() {
 }
 
 function illustration(t) {
+  const shape=example[lang].topics.map(({yes,partial,no,unknown},i)=>{
+    const angle=Math.PI*i/5;
+    const radius=124*(yes+.5*partial)/(yes+partial+no+unknown);
+    return [180+radius*Math.sin(angle),155-radius*Math.cos(angle)].map(Math.round);
+  });
   return `<figure class="hero-graphic" aria-hidden="true">
-    <div class="graphic-heading"><span class="graphic-mark"><i></i><i></i><i></i></span><span>${t.profile}</span></div>
+    <div class="graphic-heading"><span class="graphic-mark"><i></i><i></i><i></i></span><span>${heading(scope)}</span></div>
     <svg class="profile-svg" viewBox="0 0 360 310" fill="none">
       <defs>
         <linearGradient id="shape" x1="52" y1="20" x2="263" y2="264" gradientUnits="userSpaceOnUse"><stop stop-color="#f8a5cf"/><stop offset="1" stop-color="#b2026c"/></linearGradient>
@@ -142,61 +130,187 @@ function illustration(t) {
         <path d="M180 124l18 6 12 16v18l-12 16-18 6-18-6-12-16v-18l12-16 18-6Z"/>
         <path d="M180 31v248M107 55l146 200M62 117l236 76M62 193l236-76M107 255 253 55"/>
       </g>
-      <path d="m180 91 61-20 33 53-34 50-16 42-44-31-59 51-6-60-30-52 57-21Z" stroke="#b2026c" stroke-width="1.3" stroke-opacity=".43" stroke-dasharray="4 4"/>
-      <path class="profile-shape" d="m180 53 53 30 55 37-54 52-13 39-41 22-35-30-59-18 17-55 43-22Z" fill="url(#shape)" fill-opacity=".38" stroke="#b2026c" stroke-width="2.4" stroke-linejoin="round"/>
+      <polygon class="profile-shape" points="${shape.join(' ')}" fill="url(#shape)" fill-opacity=".38" stroke="#b2026c" stroke-width="2.4" stroke-linejoin="round"/>
       <g fill="#b2026c" stroke="#fff" stroke-width="2">
-        <circle cx="180" cy="53" r="5"/><circle cx="233" cy="83" r="4"/><circle cx="288" cy="120" r="4"/><circle cx="234" cy="172" r="4"/><circle cx="221" cy="211" r="4"/><circle cx="180" cy="233" r="4"/><circle cx="145" cy="203" r="4"/><circle cx="86" cy="185" r="4"/><circle cx="103" cy="130" r="4"/><circle cx="146" cy="108" r="4"/>
+        ${shape.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4"/>`).join('')}
       </g>
     </svg>
     <div class="graphic-footer"><span>${t.sampleTag}</span></div>
   </figure>`;
 }
 
-function intro(t) {
-  return `<section class="hero page-enter">
-    <div class="hero-copy">
-      ${eyebrow('ECTRO Academy')}
-      <h1 tabindex="-1">${t.title}<span class="accent">.</span></h1>
-      <p class="hero-subtitle">${t.subtitle}</p>
-      <p class="hero-description">${t.intro}</p>
-      <ul class="facts"><li>${icon('time')}${t.duration}</li><li>${icon('grid')}${t.length}</li><li>${icon('lock')}${t.account}</li></ul>
-      <div class="hero-actions">${button(startLabel(t), 'start', 'primary', 'arrow')}${button(t.sample, 'sample', 'text-button')}</div>
-      <p class="delivery-note">${icon(delivery.mail ? 'mail' : 'lock')}${delivery.mail ? t.mailNote : t.anonymousNote}</p>
-    </div>
-    ${illustration(t)}
+const tr = (de,en) => lang === 'de' ? de : en;
+const scopes = ['personal','team','organization'];
+const heading = key => ({
+  personal: tr('Für mich','For me'),
+  team: tr('Für mein Team','For my team'),
+  organization: tr('Für meine Organisation','For my organisation'),
+})[key];
+const minutes = key => key==='organization' ? 6 : 3;
+const perspective = () => ({
+  lead: tr('Teamleitung','Team lead'), member: tr('Teammitglied','Team member'),
+  area: tr('Organisationsbereich','Division'), whole: tr('Gesamte Organisation','Whole organisation'),
+})[role] || heading(scope);
+const overviewLink = () => `<a class="quiet-link" href="?lang=${lang}">← ${language[lang].overview}</a>`;
+
+// A single orbit grows into an ensemble and then a network.
+function motif(index) {
+  const ring=(x,y,r,turns)=>`<g transform="translate(${x} ${y})"><g class="spin">${
+    Array.from({length:turns},(_,i)=>`<ellipse rx="${r}" ry="${r*.52}" transform="rotate(${180*i/turns}) translate(${r*.12} 0)" stroke="hsl(${319+20*i/turns} 86% ${36+29*i/turns}%)" stroke-width=".8" fill="none"/>`).join('')
+  }</g></g>`;
+  const points=Array.from({length:6},(_,i)=>[120+65*Math.cos(i*Math.PI/3),88+65*Math.sin(i*Math.PI/3)]);
+  const mesh=points.map(([x,y],i)=>points.slice(i+1).map(([a,b])=>`<path d="M${x} ${y}L${a} ${b}" stroke="#be2872" opacity=".34"/>`).join('')).join('');
+  return `<svg aria-hidden="true" class="motif" viewBox="0 0 240 176">${index===0 ? ring(120,88,64,32) :
+    index===1 ? ring(120,58,43,21)+ring(82,114,43,21)+ring(158,114,43,21) :
+    mesh+points.map(([x,y])=>ring(x,y,21,11)).join('')+ring(120,88,31,17)}</svg>`;
+}
+
+function hub(t) {
+  const descriptions = [
+    tr('Wie sicher nutze ich KI und was kann ich als Nächstes lernen?','How confidently do I use AI and what can I learn next?'),
+    tr('Wie teilen wir Wissen und wie treffen wir Entscheidungen mit KI?','How do we share knowledge and make decisions with AI?'),
+    tr('Wo helfen Daten und KI schon heute, Abläufe zu verbessern?','Where are data and AI already improving the way we work?'),
+  ];
+  return `<section class="hub page-enter">
+    ${eyebrow('ECTRO Academy')}
+    <h1 tabindex="-1">${t.title}<span class="accent">.</span></h1>
+    <p>${tr('Wo stehen Sie heute? Wählen Sie Ihre Perspektive.','Where are you today? Choose a perspective.')}</p>
+    <div class="scope-grid">${scopes.map((key,i)=>`<a href="?scope=${key}&amp;lang=${lang}" class="scope-card">
+      ${motif(i)}<div><h2>${heading(key)}</h2><p>${descriptions[i]}</p></div>
+      <span class="card-foot">${icon('time')} ${minutes(key)} min <b>${icon('arrow')}</b></span>
+    </a>`).join('')}</div>
+    <p class="hub-note">${tr('Ohne Anmeldung · Zwei Praxisübungen · Sofortige Vorschau','No sign-in · Two practical exercises · Instant preview')}</p>
   </section>`;
 }
 
+function intro(t) {
+  if(!scope) return hub(t);
+  const title = group ? esc(group.teamName) : heading(scope);
+  const copy = {
+    personal: tr('Denken Sie an Ihre letzte Aufgabe mit KI. Was gelingt schon gut? Wo möchten Sie sicherer werden?', 'Think of the last task you tried with AI. What went well? Where would you like more confidence?'),
+    team: tr('Schätzen Sie die Zusammenarbeit in einem Team ein. Für weitere Teams können Sie den Check wiederholen.', 'Reflect on how one team works together. You can repeat the assessment for each of your teams.'),
+    organization: tr('Betrachten Sie die ganze Organisation oder einen Bereich mit mehreren Teams. Denken Sie an die letzten vier Wochen.', 'Consider your whole organisation or a division with several teams. Think back over the last four weeks.'),
+  }[scope];
+  const options = scope==='team' ? [['member',tr('Ich arbeite im Team','I’m a team member')],['lead',tr('Ich leite das Team','I lead this team')]]
+    : [['whole',tr('Gesamte Organisation','Whole organisation')],['area',tr('Ein Bereich','A division')]];
+  return `<section class="hero page-enter">
+    <div class="hero-copy">
+      ${group?'':overviewLink()}
+      ${eyebrow(group ? esc(group.roundTitle) : t.title)}
+      <h1 tabindex="-1">${title}<span class="accent">.</span></h1>
+      <p class="hero-description">${group?tr('Antworten Sie aus Ihrer Sicht. Erst am Ende entscheiden Sie, ob Ihre Einschätzung in das gemeinsame Teamprofil einfließt.','Answer from your perspective. At the end you decide whether to contribute to the shared team profile.'):copy}</p>
+      <ul class="facts"><li>${icon('time')}${minutes(scope)} min</li><li>${icon('grid')}${t.length}</li><li>${icon('lock')}${group?'Team Lab':t.account}</li></ul>
+      ${!group && scope!=='personal'?`<fieldset class="role-options"><legend>${scope==='team'?tr('Ihre Perspektive','Your perspective'):tr('Ihr Fokus','Your focus')}</legend>
+        ${options.map(([id,text])=>`<label class="answer"><input type="radio" name="role" value="${id}" ${role===id?'checked':''}><span>${text}</span></label>`).join('')}</fieldset>`:''}
+      <div class="hero-actions">${button(startLabel(t),'start','primary','arrow')}${group?'':button(t.sample,'sample','text-button')}</div>
+      ${group?`<p class="delivery-note">${icon('lock')}${tr('Ab fünf Beiträgen kann die Kursleitung ein zusammengefasstes Ergebnis freigeben. Einzelantworten bleiben verborgen.','With at least five responses the instructor can publish a combined result. Individual answers stay private.')}</p>`:
+        `<p class="delivery-note">${icon(delivery.mail ? 'mail':'lock')}${delivery.mail?t.mailNote:t.anonymousNote}</p>`}
+      ${scope==='team' && !group?`<a class="lab-entry quiet-link" href="/teamcheck/?lang=${lang}">${tr('Alle einzeln befragen · Team-Lab mit Anmeldung','Invite everyone to respond · Sign in to the team lab')} ↗</a>`:''}
+      ${group?'':historyPanel(false)}
+    </div>
+    ${group?motif(1):illustration(t)}
+  </section>`;
+}
+
+function stepsFor(language) {
+  if (!scope) return [];
+  const questions=catalogues[language].questions;
+  const result=[];
+  const stride=scope==='organization'?1:2;
+  for(let i=0;i<questions.length;i+=stride) {
+    result.push({items:questions.slice(i,i+stride)});
+    if(i+stride===4 || i+stride===8) result.push({exercise:i+stride===4?0:1});
+  }
+  return result;
+}
+const currentStep = () => stepsFor(lang)[step];
+const totalAnswers = () => scope==='organization'?30:10;
+const answerProgress = () => {
+  const n=Object.keys(answers).length+practice.filter(Number.isInteger).length;
+  return {n,total:totalAnswers()+2};
+};
 function question(t) {
-  const { questions, criteria } = catalogues[lang];
-  const q = questions[step];
+  const steps=stepsFor(lang), {items,exercise}=steps[step], {n,total}=answerProgress();
+  const scenario=items?null:scenarios[lang][exercise];
+  const picked=practice[exercise];
+  const titles = scope==='personal' ? tr(['Digitaler Alltag','KI verstehen','Gemeinsam gestalten','Neues lernen','Verantwortung übernehmen'],['Everyday tools','Understanding AI','Creating together','Learning and change','Taking responsibility'])
+    : tr(['Gemeinsame Ziele','Wissen teilen','Mit KI arbeiten','Entscheidungen treffen','Aus Erfahrung lernen'],['Shared goals','Sharing knowledge','Working with AI','Making decisions','Learning from experience']);
+  const title=scenario?scenario.title:items.length===1?items[0].title:titles[steps.slice(0,step).filter(s=>s.items).length];
+  const labels=scope==='organization'?t.statuses:tr(['Trifft zu','Teilweise','Noch nicht','Weiß ich nicht'],['Yes','Partly','Not yet','I don’t know']);
   return `<section class="work-area page-enter">
-    <div class="progress-label"><span>${t.step(step + 1, questions.length)}</span><span id="answered" aria-live="polite">${t.answered(Object.keys(answers).length)}</span></div>
-    <progress id="progress" max="30" value="${Object.keys(answers).length}" aria-labelledby="answered"></progress>
-    ${eyebrow(esc(q.label))}
-    <h1 tabindex="-1">${esc(q.title)}</h1>
-    <p class="muted">${t.choose}</p>
-    <details class="example" data-example="${q.id}" ${openExamples.has(q.id) ? 'open' : ''}>
-      <summary>${t.example}</summary><p>${esc(q.example)}</p>
-    </details>
+    <div class="progress-label"><span>${t.step(step+1,steps.length)}</span><span id="answered" aria-live="polite">${Math.round(100*n/total)} %</span></div>
+    <progress id="progress" max="${total}" value="${n}" aria-labelledby="answered"></progress>
+    ${eyebrow(scenario?tr('Praxisübung','Practice')+' · '+(exercise+1)+' / 2':esc(group?group.teamName:perspective()))}
+    <h1 tabindex="-1">${esc(title)}</h1>
+    <p class="muted">${scenario?esc(scenario.prompt):t.choose}</p>
     <form id="question-form">
-      <div class="statements">${q.criteria.map(id => `<fieldset class="statement">
-        <legend>${esc(criteria[id])}</legend>
-        <div class="answers">${responses.map((value, i) => `<label class="answer">
-          <input type="radio" name="${id}" value="${value}" ${answers[id] === value ? 'checked' : ''}>
-          <span>${t.statuses[i]}</span>
-        </label>`).join('')}</div>
-      </fieldset>`).join('')}</div>
-      ${requestError(t)}
-      <p class="form-error" id="question-error" role="alert" hidden></p>
-      <div class="work-actions">${button(t.previous, 'previous', 'secondary', 'back')}<button class="button primary" type="submit">${step === questions.length - 1 ? t.review : t.next}${icon('arrow')}</button></div>
+      ${scenario?`<div class="situations">${scenario.options.map((option,i)=>`<button type="button" class="decision" data-decision="${i}" aria-pressed="${i===picked}"><b>${'ABC'[i]}</b><span>${esc(option)}</span></button>`).join('')}</div>
+      <div class="feedback" aria-live="polite">${Number.isInteger(picked)?esc(scenario.feedback[picked]):tr('Probieren Sie eine Option aus. Die Übung zählt nicht zum Ergebnis.','Try an option. Practice does not affect your score.')}</div>`:
+      `<div class="statements">${items.map(q=>q.criteria.map(id=>`<fieldset class="statement">
+        <legend>${esc(catalogues[lang].criteria[id])}</legend>
+        <div class="answers">${responses.map((value,i)=>`<label class="answer"><input type="radio" name="${id}" value="${value}" ${answers[id]===value?'checked':''}><span>${labels[i]}</span></label>`).join('')}</div>
+      </fieldset>`).join('')).join('')}</div>
+      <details class="example" data-example="${items[0].id}" ${openExamples.has(items[0].id)?'open':''}><summary>${t.example}</summary>${items.map(q=>`<p>${esc(q.example)}</p>`).join('')}</details>`}
+      ${requestError(t)}<p class="form-error" id="question-error" role="alert" hidden></p>
+      <div class="work-actions">${button(t.previous,'previous','secondary','back')}<button class="button primary" type="submit">${step===steps.length-1?(group?tr('Antworten prüfen','Review answers'):t.review):t.next}${icon('arrow')}</button></div>
     </form>
   </section>`;
 }
 
+// Opt in per result. Only the score interval, date, and an optional local label persist.
+const historyKey=()=>`ectro.check.v1.${scope}.${role}`;
+const formatDate=ms=>new Date(ms).toLocaleDateString(lang==='de'?'de-DE':'en-GB');
+function savedResults(){
+  try {
+    const rows=JSON.parse(localStorage.getItem(historyKey())||'[]');
+    return rows.filter(r=>Number.isSafeInteger(r?.at) && typeof r.label==='string' && Number.isFinite(r.score) && Number.isFinite(r.upperScore) && r.score>=1 && r.upperScore<=7 && r.score<=r.upperScore);
+  } catch {return [];}
+}
+function historyPanel(canSave){
+  const rows=savedResults();
+  const scoreText=r=>[...new Set([r.score,r.upperScore])].map(v=>v.toFixed(1).replace('.',lang==='de'?',':'.')).join('–');
+  const current=canSave && rows.find(row=>row.at===stamp);
+  return `<details class="history" ${historyOpen?'open':''}><summary>${tr('Meine Entwicklung','My progress')}${rows.length?' · '+rows.length:''}</summary>
+    <p>${tr('Für den Vergleich in 30 Tagen können Sie Datum und Gesamtwert in diesem Browser speichern. Wer das Gerät mit Ihnen teilt, kann sie sehen.','Save the date and overall score in this browser to compare in 30 days. Others using this device may see them.')}</p>
+    <p><b>${esc(perspective())}</b>${canSave?' · '+tr('Heute','Today')+' '+scoreText(preview):''}</p>
+    ${canSave && !current?`<form id="remember"><label>${tr('Kurzname (optional)','Short label (optional)')}<input class="email" name="label" maxlength="36" placeholder="${tr('z. B. Projekt A','e.g. Project A')}"></label><button class="button secondary" type="submit">${tr('Hier speichern','Save here')}</button></form>`:''}
+    <div role="status">${storageFailed?tr('Speichern ist hier nicht möglich.','Storage is unavailable here.'):current?tr('In diesem Browser gespeichert.','Saved in this browser.'):''}</div>
+    ${rows.map(r=>`<div class="history-row"><span>${esc(r.label)} ${formatDate(r.at)}</span><meter min="1" max="7" value="${r.score}" aria-label="${tr('Gesicherter Mindestwert','Lower bound')}"></meter><strong>${scoreText(r)}</strong><button type="button" class="button text-button" data-forget="${r.at}">${tr('Löschen','Delete')}</button></div>`).join('')}
+  </details>`;
+}
+function storeResults(rows) {
+  try {
+    if(rows.length) localStorage.setItem(historyKey(),JSON.stringify(rows));
+    else localStorage.removeItem(historyKey());
+    storageFailed=false;
+  } catch {storageFailed=true;}
+  historyOpen=true;
+  const container=main.querySelector('.history');
+  container.outerHTML=historyPanel(view==='finish'||view==='sent');
+  main.querySelector('.history summary').focus({preventScroll:true});
+}
+
+function groupReview(t) {
+  const values=tr(['Trifft zu','Teilweise','Noch nicht','Weiß ich nicht'],['Yes','Partly','Not yet','I don’t know']);
+  return `<section class="work-area compact page-enter">${eyebrow(esc(group.teamName))}
+    <h1 tabindex="-1">${tr('Ihre Sicht aufs Team','Your view of the team')}</h1>
+    <p class="muted">${tr('Das Teamprofil zeigt pro Thema, wie oft „Trifft zu“ gewählt wurde. Die Praxisübungen bleiben privat.','Each topic shows how many people selected “Yes”. Practice decisions stay private.')}</p>
+    <ul class="profile-list">${catalogues[lang].questions.map(q=>`<li>${esc(q.label)}<strong>${values[responses.indexOf(answers[q.criteria[0]])]}</strong></li>`).join('')}</ul>
+    <form id="share-form">
+      <label class="checkbox"><input type="checkbox" required><span>${tr('Ich möchte meine Einschätzung einmalig zum Teamprofil beitragen. Die Kursleitung sieht nur das gemeinsame Ergebnis ab fünf Beiträgen.','I want to contribute once to the team profile. The instructor can only see the combined result after at least five responses.')} <a href="${privacyURL()}" target="_blank" rel="noopener">${t.privacy} ↗</a></span></label>
+      ${requestError(t)}<div class="work-actions">${button(t.edit,'previous','secondary','back')}<button class="button primary" type="submit">${tr('Zum Teamprofil beitragen','Contribute to team profile')} ${icon('arrow')}</button></div>
+    </form></section>`;
+}
+function groupDone(){
+  return `<section class="work-area compact page-enter"><div class="done-icon">${icon('check')}</div><h1 tabindex="-1">${tr('Vielen Dank.','Thank you.')}</h1>
+    <p>${tr('Ihre Einschätzung ist eingeflossen. Sobald die Kursleitung das Teamprofil freigibt, finden Sie es im Team-Lab.','Your contribution is in. You can view the team profile in the lab once your instructor publishes it.')}</p>
+    <a class="quiet-link" href="/teamcheck/?lang=${lang}">${tr('Zum Team-Lab','Open team lab')} ↗</a></section>`;
+}
+
+
 function dial(t, { score, upperScore, unknown }) {
   const format = n => n.toFixed(1).replace('.', lang === 'de' ? ',' : '.');
-  const open = unknown === 30;
+  const open = unknown === totalAnswers();
   const interval = upperScore > score;
   const value = open ? '–' : format(score) + (interval ? '–' + format(upperScore) : '');
   const point = (n, radius) => {
@@ -231,66 +345,60 @@ function dial(t, { score, upperScore, unknown }) {
   </svg>`;
 }
 
-function insight(t) {
-  const topics = catalogues[lang].questions;
-  const count = status => Object.values(answers).filter(x => x === status).length;
-  const complete = topics.filter(q => q.criteria.every(id => answers[id] === 'yes'));
-  if (preview.unknown === 30) return t.allOpen;
-  if (complete.length === topics.length) return t.allYes;
-  if (complete.length) return t.strength(esc(complete[0].label));
-  if (count('partial')) return t.pilots(count('partial'));
-  if (count('yes')) return t.established(count('yes'));
-  return t.foundation;
-}
-
 function finish(t) {
   return `<section class="preview page-enter">
     <div class="preview-art">
-      ${eyebrow(t.title)}
+      ${eyebrow(esc(perspective()))}
       <h1 tabindex="-1">${t.finishTitle}</h1>
       ${dial(t, preview)}
-      <p class="dial-caption">${preview.unknown ? t.openPoints(preview.unknown) : t.complete}</p>
-      <p class="insight">${insight(t)}</p>
+      <p class="dial-caption">${preview.unknown ? preview.unknown+tr(' offen',' unknown') : t.disclaimer}</p>
+      <p class="insight">${esc(tips[lang].insight)}</p>
+      <p class="week"><strong>${tr('Diese Woche','This week')}</strong>${esc(tips[lang].week)}</p>
     </div>
     <div class="report-request">
       <h2>${t.more}</h2>
-      <p class="muted">${t.mailLead}</p>
+      <p class="muted">${tr('Ihr Bericht zeigt alle zehn Themen im Profil und gibt Ihnen einen Plan für die nächsten 30 Tage.','Your report maps all ten topics and includes a plan for the next 30 days.')}</p>
       ${delivery.mail ? `<form id="finish-form" class="finish-form">
         <label class="email-label" for="email">${t.email}</label>
         <div class="email-field">${icon('mail')}<input class="email" type="email" id="email" name="email" autocomplete="email" maxlength="254" value="${esc(email)}" required></div>
         <label class="checkbox"><input type="checkbox" name="consent" ${consent ? 'checked' : ''} required><span>${t.consent} <a class="quiet-link" href="${privacyURL()}" target="_blank" rel="noopener">${t.privacy} ↗</a></span></label>
-        ${delivery.contact ? `<label class="checkbox"><input type="checkbox" name="contact" ${contact ? 'checked' : ''}><span>${t.contact}</span></label>` : ''}
+        ${delivery.contact ? `<label class="checkbox"><input type="checkbox" name="contact" ${contact ? 'checked' : ''}><span>${t.contact}</span></label>
+        <label id="share-result" class="checkbox" ${contact?'':'hidden'}><input type="checkbox" name="shareResult" ${shareResult?'checked':''}><span>${tr('Die intelligence GmbH darf zusätzlich meinen Gesamtwert für die Beratung im CRM speichern (optional).','I also agree to intelligence GmbH saving my overall score in its CRM for this consultation (optional).')}</span></label>` : ''}
         ${requestError(t)}
         <button class="button primary" type="submit">${t.mailButton}${icon('arrow')}</button>
       </form>` : `<p class="offline">${t.offline}</p>${button(t.sample, 'sample', 'secondary','arrow')}`}
       ${button(t.edit, 'previous', 'text-button', 'back')}
+      ${historyPanel(true)}
+      ${overviewLink()}
     </div>
   </section>`;
 }
 
 function requestError(t) {
   if (!errorCode) return '';
+  if (group && [401,403,409].includes(errorCode)) return `<p class="form-error" role="alert">${tr('Diese Runde oder Sitzung ist nicht mehr verfügbar.','This round or session is no longer available.')} <a href="/teamcheck/?lang=${lang}">Team Lab ↗</a></p>`;
   const message = errorCode === 429 ? t.limited : errorCode === 403 ? t.sessionExpired
     : errorCode === 422 ? (view === 'confirm' ? t.expired : t.invalid) : t.unavailable;
   return `<p class="form-error" role="alert">${message}</p>`;
 }
 
 function report(t, data) {
+  const legend=scope==='organization'?t.legend:tr(['Trifft zu','Teilweise','Noch nicht','Offen'],['Yes','Partly','Not yet','Unknown']);
   const scales = ['yes', 'partial', 'no', 'unknown'];
   return `<section class="report work-area page-enter">
     ${eyebrow(t.sampleTag)}
-    <h1 tabindex="-1">${t.profile}</h1>
-    <p class="muted">${t.sampleIntro}</p>
+    <h1 tabindex="-1">${heading(scope)}</h1>
+    <p class="muted">${esc(data.insight)}</p>
     <div class="report-grid">
       <div class="report-panel">
         ${dial(t, data.bounds)}
         <p class="muted">${esc(data.summary)}</p>
-        <ul class="scale-legend">${scales.map((scale, i) => `<li><i class="scale-${scale}"></i>${t.legend[i]}</li>`).join('')}</ul>
-        <ul class="profile-list">${data.topics.map(topic => `<li><span>${esc(topic.name)}</span><div class="scale" role="img" aria-label="${esc(scales.map((scale,i) => `${t.legend[i]} ${topic[scale]}`).join(', '))}">${scales.map(scale => `<i class="scale-${scale}"></i>`.repeat(topic[scale])).join('')}</div></li>`).join('')}</ul>
+        <ul class="scale-legend">${scales.map((scale, i) => `<li><i class="scale-${scale}"></i>${legend[i]}</li>`).join('')}</ul>
+        <ul class="profile-list">${data.topics.map(topic => `<li><span>${esc(topic.name)}</span><div class="scale" role="img" aria-label="${esc(scales.map((scale,i) => `${legend[i]} ${topic[scale]}`).join(', '))}">${scales.map(scale => `<i class="scale-${scale}"></i>`.repeat(topic[scale])).join('')}</div></li>`).join('')}</ul>
       </div>
       <div class="report-panel">
-        <h2>${t.actions}</h2>
-        <ol class="action-list">${data.actions.map(action => `<li>${esc(action)}</li>`).join('')}</ol>
+        <h2>${tr('Diese Woche','This week')}</h2><p>${esc(data.week)}</p><h2>${tr('In 30 Tagen','In 30 days')}</h2><p>${esc(data.month)}</p><details class="example"><summary>${t.actions}</summary>
+        <ol class="action-list">${data.actions.map(action => `<li>${esc(action)}</li>`).join('')}</ol></details>
         <div class="offer"><span class="eyebrow">${t.offer}</span><p>${esc(data.offer)}</p></div>
         <details class="example"><summary>${lang==='de'?'Wie wird der Wert berechnet?':'How is the score calculated?'}</summary><p>${esc(data.method)}</p></details>
         <p class="muted report-disclaimer">${t.disclaimer}</p>
@@ -300,9 +408,11 @@ function report(t, data) {
   </section>`;
 }
 
+const confirmsScore=()=>new URLSearchParams(location.hash.slice(1)).get('result')==='1';
 function confirmationView(t) {
   return `<section class="work-area compact page-enter">
     ${eyebrow(t.contactLink)}<h1 tabindex="-1">${t.confirm}</h1><p class="muted">${t.confirmNote}</p>
+    ${confirmsScore()?`<p>${tr('Sie bestätigen auch, dass die intelligence GmbH Ihren Gesamtwert für diese Beratung im CRM speichern darf.','You also agree to intelligence GmbH saving your overall score in its CRM for this consultation.')}</p>`:''}
     <a class="quiet-link" href="${privacyURL()}" target="_blank" rel="noopener">${t.privacy} ↗</a>
     <form id="confirm-form">
       ${requestError(t)}<div class="work-actions"><button class="button primary" type="submit">${t.confirm}${icon('arrow')}</button></div>
@@ -316,6 +426,7 @@ function done(t) {
     <div class="done-icon">${icon('check')}</div>
     <h1 tabindex="-1">${confirmed ? t.confirmed : t.sent}</h1>
     <p class="muted">${confirmed ? t.confirmedNote : t.sentNote}</p>
+    ${!confirmed && preview ? historyPanel(true):''}
     ${!confirmed && result.contact ? `<p class="muted">${t.sentContact}</p>` : ''}
     <div class="work-actions">${button(t.overview, 'overview', 'secondary', 'back')}</div>
   </section>`;
@@ -332,6 +443,8 @@ function render(focus = false) {
   });
   document.querySelector('#footer-links').innerHTML = `<a href="/?lang=${lang}#contact">${t.contactLink}</a><a href="${privacyURL()}" target="_blank" rel="noopener">${t.privacy}</a>`;
   switch (view) {
+    case 'group-review': main.innerHTML=groupReview(t); break;
+    case 'group-done': main.innerHTML=groupDone(); break;
     case 'question': main.innerHTML = question(t); break;
     case 'finish': main.innerHTML = finish(t); break;
     case 'sample': main.innerHTML = report(t, example[lang]); break;
@@ -371,7 +484,9 @@ function clearHash() {
 
 function selectLanguage(next) {
   lang = next;
-  history.replaceState(null, '', `?lang=${lang}${location.hash}`);
+  const url=new URL(location.href);
+  url.searchParams.set('lang',lang);
+  history.replaceState(null,'',url);
   render();
 }
 
@@ -383,14 +498,30 @@ document.addEventListener('click', event => {
     if (!busy && lang !== languageLink.dataset.language) selectLanguage(languageLink.dataset.language);
     return;
   }
+  if (busy) return;
+  const forget=event.target.closest('[data-forget]');
+  if (forget) return storeResults(savedResults().filter(r=>r.at!==Number(forget.dataset.forget)));
+  const decision=event.target.closest('[data-decision]');
+  if (decision) {
+    const {exercise}=currentStep();
+    const picked=Number(decision.dataset.decision);
+    practice[exercise]=picked;
+    document.querySelectorAll('[data-decision]').forEach(b=>b.setAttribute('aria-pressed',String(b===decision)));
+    main.querySelector('.feedback').textContent=scenarios[lang][exercise].feedback[picked];
+    main.querySelector('#question-error').hidden=true;
+    updateProgress();
+    return;
+  }
   const action = event.target.closest('[data-action]')?.dataset.action;
   if (!action || busy) return;
   if (action === 'start') {
     if (result) {
       Object.keys(answers).forEach(id => delete answers[id]);
       openExamples.clear();
+      practice.length=0;
+      stamp=undefined;
       email = '';
-      consent = contact = false;
+      consent = contact = shareResult = false;
       result = preview = undefined;
       step = 0;
     }
@@ -398,10 +529,10 @@ document.addEventListener('click', event => {
   }
   if (action === 'back-preview') show('finish');
   if (action === 'sample') show('sample');
-  if (action === 'overview') show('intro');
+  if (action === 'overview') { if (view==='sent') location.assign('?lang='+lang); else show('intro'); }
   if (action === 'previous') {
-    if (view === 'finish') show('question');
-    else if (step === 0) show('intro');
+    if (view === 'finish' || view==='group-review') { step=0; show('question'); }
+    else if (step === 0) { preview=undefined; show('intro'); }
     else {
       step--;
       show('question');
@@ -416,19 +547,46 @@ main.addEventListener('toggle', event => {
   else openExamples.delete(id);
 }, true);
 
+function updateProgress(){
+  const {n,total}=answerProgress();
+  document.querySelector('#answered').textContent=Math.round(100*n/total)+' %';
+  document.querySelector('#progress').value=n;
+}
+
 main.addEventListener('input', event => {
   const { name, value, checked } = event.target;
+  if (name==='role') {
+    if (role!==value) {
+      Object.keys(answers).forEach(id=>delete answers[id]);
+      practice.length=0;
+      step=0;
+      preview=undefined;
+      email='';
+      contact=shareResult=consent=false;
+      main.querySelector('[data-action=start]').innerHTML=language[lang].start+icon('arrow');
+    }
+    role=value;
+    const url=new URL(location.href);
+    url.searchParams.set('role',role);
+    history.replaceState(null,'',url);
+    historyOpen=false;
+    main.querySelector('.history').outerHTML=historyPanel(false);
+    return;
+  }
   if (event.target.type === 'radio') {
     answers[name] = value;
     event.target.closest('fieldset').classList.remove('invalid');
     if (!main.querySelector('.invalid')) document.querySelector('#question-error').hidden = true;
-    const count = Object.keys(answers).length;
-    document.querySelector('#answered').textContent = language[lang].answered(count);
-    document.querySelector('#progress').value = count;
+    updateProgress();
   }
   if (name === 'email') email = value;
   if (name === 'consent') consent = checked;
-  if (name === 'contact') contact = checked;
+  if (name==='shareResult') shareResult=checked;
+  if (name==='contact') {
+    contact=checked;
+    document.querySelector('#share-result').hidden=!contact;
+    if (!contact) document.querySelector('[name=shareResult]').checked=shareResult=false;
+  }
 });
 
 async function submit(data, form) {
@@ -438,7 +596,7 @@ async function submit(data, form) {
   form.setAttribute('aria-busy', 'true');
   submitButton.textContent = language[lang].sending;
   try {
-    const response = await fetch('/readiness/', {
+    const response = await fetch(group ? location.pathname+location.search : '/readiness/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
       body: JSON.stringify({ ...data, lang }),
@@ -450,7 +608,16 @@ async function submit(data, form) {
       return;
     }
     const payload = await response.json();
+    if (payload.submitted && group) {
+      Object.keys(answers).forEach(id=>delete answers[id]);
+      practice.length=0;
+      show('group-done');
+      return;
+    }
     if (data.preview && payload.preview) {
+      tips=payload.tips;
+      stamp=Date.now();
+      historyOpen=false;
       Object.assign(delivery, payload.delivery);
       preview = payload.preview;
       show('finish');
@@ -463,7 +630,7 @@ async function submit(data, form) {
       show('confirmed');
     } else {
       email = '';
-      consent = contact = false;
+      consent = contact = shareResult = false;
       show('sent');
     }
   } catch {
@@ -478,16 +645,31 @@ async function submit(data, form) {
 main.addEventListener('submit', event => {
   event.preventDefault();
   if (busy) return;
+  if (event.target.id==='remember') {
+    storeResults([{at:stamp,label:new FormData(event.target).get('label').trim().slice(0,36),score:preview.score,upperScore:preview.upperScore},...savedResults()]);
+    return;
+  }
+  if (event.target.id==='share-form') return submit({answers,round:group.roundId,share:true},event.target);
   if (event.target.id === 'question-form') {
-    const { questions } = catalogues[lang];
-    const missing = questions[step].criteria.filter(id => !answers[id]);
+    const {items,exercise}=currentStep();
+    if (!items && !Number.isInteger(practice[exercise])) {
+      const error=main.querySelector('#question-error');
+      error.hidden=false;
+      error.textContent=tr('Bitte wählen Sie eine Option.','Select an option to continue.');
+      main.querySelector('[data-decision]').focus();
+      return;
+    }
+    const missing = (items||[]).flatMap(q=>q.criteria).filter(id=>!answers[id]);
     if (missing.length) {
       missing.forEach(id => event.target.elements.namedItem(id)[0].closest('fieldset').classList.add('invalid'));
       const error = document.querySelector('#question-error');
       error.hidden = false;
       error.textContent = language[lang].requireAnswer;
       event.target.elements.namedItem(missing[0])[0].focus();
-    } else if (step === questions.length - 1) submit({ preview: true, answers }, event.target);
+    } else if (step === stepsFor(lang).length - 1) {
+      if (group) show('group-review');
+      else submit({ preview:true, answers, scope, role },event.target);
+    }
     else {
       step++;
       show('question');
@@ -495,11 +677,11 @@ main.addEventListener('submit', event => {
   }
   if (event.target.id === 'finish-form') {
     const fields = new FormData(event.target);
-    submit({ answers, email: fields.get('email'), delivery: fields.has('consent'), contact: fields.has('contact') }, event.target);
+    submit({ answers, scope, role, shareResult:contact && shareResult, email: fields.get('email'), delivery: fields.has('consent'), contact: fields.has('contact') }, event.target);
   }
-  if (event.target.id === 'confirm-form') submit({ confirm: confirmation }, event.target);
+  if (event.target.id === 'confirm-form') submit({ confirm: confirmation, acceptResult:confirmsScore() }, event.target);
 });
 
-window.addEventListener('hashchange', handleHash);
-if (confirmation) handleHash();
+if(!group) window.addEventListener('hashchange', handleHash);
+if (confirmation && !group) handleHash();
 else render();

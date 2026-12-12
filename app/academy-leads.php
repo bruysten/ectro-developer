@@ -13,17 +13,19 @@ function saveAcademyLead(array $data, string $source, array $mail, ?callable $tr
     $name=$direct ? textField($data,'name',100) : '';
     $company=$direct ? textField($data,'company',140,false) : '';
     $interest=textField($data,'interest',120);
-    $message=$direct ? textField($data,'message',2000,false) : '';
+    $message=$direct ? textField($data,'message',2000,false) : textField($data,'sharedResult',120,false);
     $lang=($data['lang']??'de')==='en'?'en':'de';
     $requested=$direct ? now() : $data['requested'];
     $consent=$direct?'contact-request-v1':'readiness-contact-v1';
+    if (!$direct && $message!=='') $consent='readiness-result-v1';
     if ($direct && ($data['consent']??null)!==true) fail(422,'Bitte bestätigen Sie die Kontaktanfrage.');
     if (preg_match('/[\r\n]/',$name.$company.$interest)) fail(422,'Ungültige Eingabe.');
     query('INSERT INTO academy_leads(id,source,email,name,company,interest,lang,message,created_at,requested_at,consent) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
         [$id,$source,$email,$name,$company,$interest,$lang,$message,now(),$requested,$consent]);
     $state='disabled';
     if ($mail['enabled']) {
-        $text="ECTRO Academy · $interest\n$name\n$company\n$email\n$lang\n\n$message\n\n".$mail['app_url'].'/admin/#leads';
+        $body=$direct?$message:'';
+        $text="ECTRO Academy · $interest\n$name\n$company\n$email\n$lang\n\n$body\n\n".$mail['app_url'].'/admin/#leads';
         $state=mailjetSend($mail,['To'=>[['Email'=>ACADEMY_CONTACT]],'ReplyTo'=>['Email'=>$email],
             'Subject'=>'ECTRO Academy · Neue Anfrage','TextPart'=>$text,'TrackOpens'=>'disabled','TrackClicks'=>'disabled'],false,$transport)['status'];
     }

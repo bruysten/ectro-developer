@@ -267,3 +267,20 @@
   .ac-hero .ac-actions .ac-btn{padding-inline:13px}
   .ac-hero p{padding:0;font-size:16px}
 }
+
+.ac-check p{margin:8px 0 0;color:var(--muted)}
+.ac #contact.received{display:block}
+.ac #contact.received>div:first-child{display:none}
+.ac-receipt{padding:clamp(34px,5vw,76px) 18px;text-align:center;border-radius:26px;background:radial-gradient(ellipse at 50% 25%,#fff 0%,#fcf5f9 69%,#f8e9f2);border:1px solid #f1dce9;scroll-margin:88px 0 24px}
+.ac-receipt svg{display:block;width:clamp(76px,8vw,108px);margin:0 auto 25px;color:var(--pink)}
+.ac .ac-receipt h2{margin:0 auto 18px;max-width:22ch;font-size:clamp(32px,4vw,62px);outline:none}
+.ac .ac-receipt p{margin:0 auto 22px}
+.ac-receipt button{min-height:44px}
+.ac-enquiry [role=alert]:not(:empty){border-left:3px solid var(--pink);padding:12px 16px;background:#fcf1f7}
+@media(prefers-reduced-motion:no-preference){
+ .ac-receipt{animation:ac-arrive .42s ease-out both}
+ .ac-receipt path{stroke-dasharray:1;animation:ac-draw .44s .2s ease-out both}
+ @keyframes ac-arrive{from{opacity:0;transform:translateY(12px)}}
+ @keyframes ac-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+.ac #ac-programmes summary small{margin-bottom:5px;font-size:12px;letter-spacing:.055em}
