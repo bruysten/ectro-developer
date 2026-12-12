@@ -1,4 +1,5 @@
 import {mountScimSettings} from './scim-settings.js';
+import {guardField,formProof} from '../public/assets/academy/form-guard.js';
 import {mountCrm} from './academy-crm.js';
 import {renderAcademyCrmDelivery} from './academy-crm-delivery.js';
 import {academyHome} from './academy-home.js';
@@ -121,6 +122,9 @@ const workspaceSignals=mountWorkspaceAccessSignals({check:()=>checkAccessWindow(
 function toast(message,error=false){message=uiError(message);const item=document.createElement('div');item.className='toast'+(error?' error-toast':'');item.textContent=message;$('#notifications').append(item);setTimeout(()=>item.remove(),error?7000:3500);}
 function databaseContext(){const p=new URLSearchParams(location.hash.split('?')[1]||'');return p.get('participant')&&p.get('group')?{participant:p.get('participant'),group:p.get('group')}:{};}
 async function api(action,data=null){
+  if(data!==null && ['academy.contact','login','setup','password.forgot','password.reset'].includes(action)){
+    data={...data,proof:await formProof(action,csrf)};
+  }
   if(data!==null&&(action.startsWith('db.')||action.startsWith('training.')))data={...data,...databaseContext()};
   if(data!==null&&dbProject&&(action.startsWith('db.')||action.startsWith('training.')))data={project:dbProject,...data};
   const read=data===null;const url='/api/?'+new URLSearchParams({action,...(read&&(action.startsWith('db.')||action.startsWith('training.'))?databaseContext():{}),...(read&&dbProject&&(action.startsWith('db.')||action.startsWith('training.'))?{project:dbProject}:{})});
@@ -231,6 +235,7 @@ function login(setupRequired){
   }else bind('password-forgot',()=>passwordRecoveryScreen('forgot'));
   const password=$('#login-password'),passwordToggle=$('.login-password-toggle');
   passwordToggle.onclick=()=>{const visible=password.type==='password';password.type=visible?'text':'password';passwordToggle.setAttribute('aria-pressed',String(visible));passwordToggle.setAttribute('aria-label',visible?'Passwort verbergen':'Passwort anzeigen');passwordToggle.innerHTML=icon(visible?'visibility_off':'visibility');password.focus();};
+  guardField($('#login-form'));
   $('#login-form').onsubmit=async e=>{e.preventDefault();const form=e.target,submit=$('button[type="submit"]',form),data=Object.fromEntries(new FormData(form));submit.disabled=true;$('.error',form).textContent='';try{if(setup){await api('setup',data);toast(ui('Ihr Administrator wurde angelegt.'));login(false);}else{const result=await api('login',{...data,portal:admin?'admin':'user',resume_team_check:teamCheckReturn()?.includes('&join=1')||false});user=result.user;csrf=result.csrf;flags=result.features;accessScreen=false;accessRefreshPending=false;armAccessWindow();shell();if(user.must_change_password)await passwordModal(true);if(!resumeTeamCheck())await route();}}catch(err){$('.error',form).textContent=uiError(err.message);}finally{submit.disabled=false;}};
 }
 function passwordRecoveryScreen(mode){
@@ -239,6 +244,7 @@ function passwordRecoveryScreen(mode){
   bind('recovery-login',()=>{recoveryToken=null;login(false);});
   bind('recovery-new',()=>{recoveryToken=null;passwordRecoveryScreen('forgot');});
   const form=$('#recovery-form');
+  guardField(form);
   form.onsubmit=async e=>{
     e.preventDefault();const submit=$('[type="submit"]',form);submit.disabled=true;$('.error',form).textContent='';
     try{

@@ -28,6 +28,8 @@ try {
     if(in_array($action,['chat.upload','file.upload','admin.material.upload'],true) && ($postLimit=iniBytes((string)ini_get('post_max_size')))>0 && (int)($_SERVER['CONTENT_LENGTH']??0)>$postLimit)fail(413,'Der Upload überschreitet das PHP-Uploadlimit.');
     $data = $method === 'POST' ? (in_array($action,['chat.upload','file.upload','admin.material.upload'],true)?$_POST:input()) : $_GET;
     if ($method === 'POST') csrf();
+    if ($action === 'form.challenge') jsonOut(issueFormChallenge(textField($data,'purpose',40)));
+    if (in_array($action, ['academy.contact','password.forgot','password.reset'], true)) verifyFormChallenge($action,$data);
     if ($action === 'bootstrap') {
         $u = currentUser(); $hasAdmin = (bool)query("SELECT 1 FROM users WHERE role='admin' LIMIT 1")->fetchColumn();
         jsonOut(['user' => $u ? safeUser($u,true) : null, 'csrf' => $_SESSION['csrf'], 'features' => $u ? features($u) : [], 'setup_required' => !$hasAdmin,'php_execution_mode'=>phpExecutionMode(),'password_recovery_available'=>passwordRecoveryReady(),'password_recovery_blockers'=>passwordRecoveryProblems()]);
@@ -39,8 +41,12 @@ try {
     }
     if ($action === 'setup') {
         rateLimit('setup',10,900);
+        guardAccessForm('setup',$data);
         $token = textField($data,'token',200); $expected = config()['setup_token'];
-        if (strlen($expected)<32 || !hash_equals($expected,$token)) fail(403,'Der Einrichtungsschlüssel ist nicht gültig.');
+        if (strlen($expected)<32 || !hash_equals($expected,$token)) {
+            recordAccessFailure('setup');
+            fail(403,'Der Einrichtungsschlüssel ist nicht gültig.');
+        }
         $email = emailField($data); $name = textField($data,'name'); $pass = passwordField($data);
         transaction(function () use($email,$name,$pass) {
             if (query("SELECT 1 FROM users WHERE role='admin'")->fetchColumn()) fail(409,'Die Einrichtung ist bereits abgeschlossen.');
@@ -61,12 +67,17 @@ try {
         passwordRecoveryResponse(['ok'=>true],fn()=>notifyPasswordRecovery($recovered),microtime(true));
     }
     if ($action === 'login') {
-        rateLimit('login',20,900); $email = emailField($data); $pass = $data['password'] ?? '';
+        rateLimit('login',20,900);
+        guardAccessForm('login',$data);
+        $email = emailField($data); $pass = $data['password'] ?? '';
         if (!is_string($pass) || strlen($pass)>256) fail(422,'Ungültiges Passwort.');
         $admin = ($data['portal'] ?? '') === 'admin';
         $u = one('SELECT * FROM users WHERE email=?',[$email]);
         $valid = password_verify($pass, $u['password'] ?? '$2y$10$123456789012345678901uKnUnQFK8mrwZZS/d83FbDXstEOkaLT/y');
-        if (!$valid || !$u || !$u['active'] || ($u['role']==='admin') !== $admin) fail(401,'E-Mail oder Passwort stimmen nicht mit diesem Zugang überein.');
+        if (!$valid || !$u || !$u['active'] || ($u['role']==='admin') !== $admin) {
+            recordAccessFailure('login');
+            fail(401,'E-Mail oder Passwort stimmen nicht mit diesem Zugang überein.');
+        }
         requireLearningAccess($u);
         $pendingTeamCheck = !$admin && ($data['resume_team_check']??false)===true ? ($_SESSION['team_check_pending']??null) : null;
         session_regenerate_id(true); $_SESSION=['uid'=>$u['id'],'auth_version'=>(int)$u['auth_version'],'created'=>time(),'last_seen'=>time(),'csrf'=>bin2hex(random_bytes(32))];
