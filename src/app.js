@@ -1,3 +1,5 @@
+import {mountCrm} from './academy-crm.js';
+import {renderAcademyCrmDelivery} from './academy-crm-delivery.js';
 import {academyHome} from './academy-home.js';
 import {mountAcademyLeads} from './academy-leads.js';
 import {watchTableOverflow} from './table-overflow.js';
@@ -148,7 +150,8 @@ function modal(title,body,onSubmit,label='Speichern',options={}) {
 }
 async function confirm(title,copy,label='Löschen'){return modal(title,`<p>${esc(copy)}</p>`,async()=>{},label);}
 async function leaveDirty(){if(dirty&&collaboration)try{await collaboration.flush();}catch{}return !dirty||await confirm('Ungespeicherte Änderungen',ui('Ihre letzten Änderungen sind noch nicht gespeichert. Möchten Sie diesen Bereich trotzdem verlassen?'),'Verlassen');}
-function resetWorkspace(){disposeTables?.();disposeTables=null;disposeLabs?.();disposeLabs=null;labObjectId=null;labView={};disposeTeam?.();disposeTeam=null;clearTimeout(colorHelperTimer);colorHelperTimer=null;++sqlHelperSeq;disposeTraining?.();disposeTraining=null;clearInterval(dbTimer);dbTimer=null;++dbListSequence;++dbRowSequence;disposeLayout?.();disposeLayout=null;collaboration?.destroy();collaboration=null;++runVersion;++openVersion;editor?.destroy();editor=null;activeFile=null;dirty=false;runJob?.stop();runJob=null;}
+let disposeCrm;
+function resetWorkspace(){disposeCrm?.();disposeCrm=null;disposeTables?.();disposeTables=null;disposeLabs?.();disposeLabs=null;labObjectId=null;labView={};disposeTeam?.();disposeTeam=null;clearTimeout(colorHelperTimer);colorHelperTimer=null;++sqlHelperSeq;disposeTraining?.();disposeTraining=null;clearInterval(dbTimer);dbTimer=null;++dbListSequence;++dbRowSequence;disposeLayout?.();disposeLayout=null;collaboration?.destroy();collaboration=null;++runVersion;++openVersion;editor?.destroy();editor=null;activeFile=null;dirty=false;runJob?.stop();runJob=null;}
 function armAccessWindow(){
   clearTimeout(accessTimer);const delays=[accessWindowDelay(user?.access),...(!admin?[accessWindowDelay(user?.address),document.hidden?60000:WORKSPACE_ACCESS_POLL_MS]:[])].filter(Number.isFinite);if(delays.length)accessTimer=setTimeout(checkAccessWindow,Math.min(...delays));
 }
@@ -250,9 +253,15 @@ function passwordRecoveryScreen(mode){
 }
 function workspaceNavigation(){
   const labNav=[...(flags.editor?[['editor','Coding Lab','code']]:[]),...((dataLabAccess(flags).datasets||flags.converter)?[['data-lab','Daten Lab','analytics']]:[]),...(flags.files&&flags.graph?[['graph','Graph Lab','hub']]:[]),...(flags.files&&(flags.ai||flags.rag||flags.neural)?[['ai-lab','KI Lab','neurology']]:[]),...Object.values(STUDIO_LABS).filter(l=>flags.files&&flags[l.feature]).map(l=>[l.route,l.navTitle||l.title,l.icon]),...(user.role==='teacher'&&flags.readiness_lab?[['teamcheck','Team-Selbstcheck','groups']]:[])];
-  const nav=admin?[['dashboard','Übersicht','space_dashboard'],['users','Benutzer','person'],['groups','Gruppen','groups'],['templates','Projekttypen','inventory_2'],['features','Freigaben','tune'],['labs','Labore & KI','hub'],['readiness','Selbstcheck','query_stats'],['leads','Leads','contacts'],['materials','Materialien','folder_special'],['mail','Mail','mail'],['statistics','Nutzungsstatistik','query_stats']]:[['dashboard','Übersicht','space_dashboard'],...(flags.files?[['projects','Projekte','workspaces'],['files','Dateien','folder_open']]:[]),...(flags.database?[['database','Datenbanken','database']]:[]),...(labNav.length?[['labs','Labore','science']]:[]),['materials','Materialien','folder_special'],...(flags.chat?[['chat','Gruppenchat','forum']]:[]),...(flags.team?[['team','Team','groups']]:[])];
+  const nav=admin?[['dashboard','Übersicht','space_dashboard'],['users','Benutzer','person'],['groups','Gruppen','groups'],['templates','Projekttypen','inventory_2'],['features','Freigaben','tune'],['labs','Labore & KI','hub'],['readiness','Selbstcheck','query_stats'],['leads','Leads','contacts'],['materials','Materialien','folder_special'],['integrations','Integrationen','extension'],['statistics','Nutzungsstatistik','query_stats']]:[['dashboard','Übersicht','space_dashboard'],...(flags.files?[['projects','Projekte','workspaces'],['files','Dateien','folder_open']]:[]),...(flags.database?[['database','Datenbanken','database']]:[]),...(labNav.length?[['labs','Labore','science']]:[]),['materials','Materialien','folder_special'],...(flags.chat?[['chat','Gruppenchat','forum']]:[]),...(flags.team?[['team','Team','groups']]:[])];
   const navLink=([r,label,glyph],i)=>`<a href="${r==='teamcheck'?'/teamcheck/':'#'+r}" data-route="${r}" aria-label="${esc(label)}">${icon(glyph)}<span class="nav-text">${esc(label)}</span><span class="nav-tooltip" aria-hidden="true">${esc(label)}</span>${i===undefined?'':`<span class="nav-index">${String(i+1).padStart(2,'0')}</span>`}</a>`;
-  return nav.map((item,i)=>!admin&&item[0]==='labs'?`<details class="nav-lab-group"><summary aria-label="Labore">${icon('science')}<span class="nav-text">Labore</span><span class="nav-tooltip" aria-hidden="true">Labore</span><span class="nav-index">${String(i+1).padStart(2,'0')}</span>${icon('expand_more').replace('class="icon"','class="icon nav-lab-chevron"')}</summary><div class="nav-lab-links">${[['labs','Alle Labs','grid_view'],...labNav].map(item=>navLink(item)).join('')}</div></details>`:navLink(item,i)).join('');
+  return nav.map((item,i)=>{
+    const [route,label,glyph]=item;
+    const children=admin && route==='integrations' ? [['crm','CRM','hub'],['mail','Mail','mail']] :
+      !admin && route==='labs' ? [['labs','Alle Labs','grid_view'],...labNav] : null;
+    if(!children)return navLink(item,i);
+    return `<details class="nav-lab-group"><summary aria-label="${label}">${icon(glyph)}<span class="nav-text">${label}</span><span class="nav-tooltip" aria-hidden="true">${label}</span><span class="nav-index">${String(i+1).padStart(2,'0')}</span>${icon('expand_more').replace('class="icon"','class="icon nav-lab-chevron"')}</summary><div class="nav-lab-links">${children.map(child=>navLink(child)).join('')}</div></details>`;
+  }).join('');
 }
 function shell(){
   document.documentElement.lang='de';
@@ -274,6 +283,10 @@ function shell(){
   const applyNavigation=()=>{const label=collapsed?'Navigation erweitern':'Navigation minimieren';$('.shell').classList.toggle('is-collapsed',collapsed);const toggle=$('[data-action="collapse-nav"]');toggle.setAttribute('aria-expanded',String(!collapsed));toggle.setAttribute('aria-label',label);toggle.title=label;$('.icon',toggle).textContent=collapsed?'chevron_right':'chevron_left';};
   bind('collapse-nav',()=>{collapsed=!collapsed;applyNavigation();try{localStorage.setItem(preference,collapsed?'1':'0');}catch{}});
   $('.nav')?.addEventListener('click',event=>{if(event.target.closest('.nav-lab-group>summary')&&collapsed&&matchMedia('(min-width:851px)').matches){event.preventDefault();collapsed=false;applyNavigation();$('.nav-lab-group').open=true;try{localStorage.setItem(preference,'0');}catch{}}});
+  if(admin) $('.nav-lab-group')?.addEventListener('toggle',event=>{
+    const group=event.currentTarget;
+    if(group.open)group.scrollIntoView({block:'nearest'});
+  });
   applyNavigation();setMobileNavigation(false);
   if(!admin&&flags.chat)chatBubble=createChatBubble(user.id,ensureChat);
 }
@@ -297,9 +310,10 @@ async function route(){
   chatBubble?.leavePage();resetWorkspace();const version=++routeVersion;let name=location.hash.slice(1).split('?')[0]||'dashboard';if(admin&&(name==='mailjet'||name==='mail-templates')){const view=name==='mail-templates'?'templates':'delivery';name='mail';history.replaceState(null,'','#mail?view='+view);lastHash=location.hash;}if(!admin&&name==='converter'){history.replaceState(null,'',legacyConverterHash(location.hash));name='data-lab';lastHash=location.hash;}setMobileNavigation(false);
   const studioDefinition=Object.values(STUDIO_LABS).find(l=>l.route===name),navName=name;
   $$('.nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.route===(name==='sql-training'?'database':name==='system'?'features':navName)?'page':'false'));const label=$(`.nav a[data-route="${name==='sql-training'?'database':name==='system'?'features':name}"]`);$('#breadcrumb').textContent=studioDefinition?studioDefinition.title:name==='system'?'Systemeinstellungen':name==='sql-training'?'SQL Training':label?$('.nav-text',label).textContent:'Übersicht';
+  if(admin && ['crm','mail'].includes(name)) $('#breadcrumb').innerHTML='<span class="context-label">Integrationen / </span>'+(name==='crm'?'CRM':'Mail');
   const labGroup=$('.nav-lab-group');if(labGroup){const active=!!$('a[aria-current="page"]',labGroup);labGroup.classList.toggle('has-active',active);if(active)labGroup.open=true;}
   $('#view').innerHTML='<div class="loading-page">Workspace wird geladen …</div>';
-  const allowed=admin?{dashboard:adminOverview,users:adminUsers,groups:adminGroups,templates:adminTemplates,features:adminFeatures,system:adminSystemSettings,labs:adminLabs,readiness:adminReadiness,leads:adminLeads,materials:materialsPage,mail:adminMail,statistics:adminStatistics}:{dashboard,projects:flags.files&&projectOverview,files:flags.files&&fileManager,editor:flags.editor&&programming,database:flags.database&&database,'sql-training':flags.database&&sqlTraining,graph:flags.graph&&labsPage,'data-lab':(dataLabAccess(flags).datasets||flags.converter)&&labsPage,'ai-lab':(flags.ai||flags.rag||flags.neural)&&labsPage,labs:studioHub,materials:materialsPage,...Object.fromEntries(Object.values(STUDIO_LABS).map(l=>[l.route,flags.files&&flags[l.feature]&&studioPage])),chat:flags.chat&&chat,team:flags.team&&team};
+  const allowed=admin?{dashboard:adminOverview,users:adminUsers,groups:adminGroups,templates:adminTemplates,features:adminFeatures,system:adminSystemSettings,labs:adminLabs,readiness:adminReadiness,leads:adminLeads,materials:materialsPage,crm:adminCrm,mail:adminMail,statistics:adminStatistics}:{dashboard,projects:flags.files&&projectOverview,files:flags.files&&fileManager,editor:flags.editor&&programming,database:flags.database&&database,'sql-training':flags.database&&sqlTraining,graph:flags.graph&&labsPage,'data-lab':(dataLabAccess(flags).datasets||flags.converter)&&labsPage,'ai-lab':(flags.ai||flags.rag||flags.neural)&&labsPage,labs:studioHub,materials:materialsPage,...Object.fromEntries(Object.values(STUDIO_LABS).map(l=>[l.route,flags.files&&flags[l.feature]&&studioPage])),chat:flags.chat&&chat,team:flags.team&&team};
   const fn=allowed[name]||allowed.dashboard;try{await fn(version);if(!admin)publishPresence();}catch(e){if(version===routeVersion)$('#view').innerHTML=`<div class="content">${empty('Dieser Bereich ist gerade nicht verfügbar',esc(e.message),'info',button('Erneut versuchen','retry'))}</div>`;bind('retry',()=>route());}
 }
 function render(html,version){if(version!==routeVersion)return false;$('#view').innerHTML=html;disposeTables?.();disposeTables=watchTableOverflow($('#view'));
@@ -857,8 +871,23 @@ async function adminStatistics(version){
 await boot();
 
 const MAIL_STATUSES={pending:'Vorbereitet',sending:'Wird gesendet',sent:'Von Mailjet angenommen',failed:'Abgelehnt',uncertain:'Status unklar',expired:'Abgelaufen',cancelled:'Zugang geändert'};
+async function adminCrm(version){
+  const state=await api('admin.crm');
+  const head=pageHead('10','CRM<span class="accent">.</span>','Anfragen an den CRM-Lead-Eingang übertragen.');
+  if(!render(`<div class="content">${head}<div class="crm-delivery-config"></div><div class="crm-integration"></div></div>`,version))return;
+  const legacy=$('.crm-integration');
+  const hideLegacy=()=>{
+    disposeCrm?.();
+    disposeCrm=null;
+    legacy.replaceChildren();
+    legacy.hidden=true;
+  };
+  if(state.source!=='retired') disposeCrm=mountCrm(legacy,state,{api,button,icon,confirm});
+  else hideLegacy();
+  renderAcademyCrmDelivery($('.crm-delivery-config'),{api,esc,confirm,onRetire:hideLegacy},state.delivery);
+}
 function mailPageHead(view,cta=''){
-  return pageHead('07','Mail<span class="accent">.</span>','Verbindung, Vorlagen und Versand im Überblick.',cta)+`<nav class="mail-subnav" aria-label="Mail-Bereiche"><a href="#mail?view=delivery" ${view==='delivery'?'aria-current="page"':''}>${icon('outgoing_mail')}<span>Verbindung & Versand</span></a><a href="#mail?view=templates" ${view==='templates'?'aria-current="page"':''}>${icon('drafts')}<span>Vorlagen</span></a></nav>`;
+  return pageHead('10','Mail<span class="accent">.</span>','Verbindung, Vorlagen und Versand im Überblick.',cta)+`<nav class="mail-subnav" aria-label="Mail-Bereiche"><a href="#mail?view=delivery" ${view==='delivery'?'aria-current="page"':''}>${icon('outgoing_mail')}<span>Verbindung & Versand</span></a><a href="#mail?view=templates" ${view==='templates'?'aria-current="page"':''}>${icon('drafts')}<span>Vorlagen</span></a></nav>`;
 }
 async function adminMail(version){
   const view=new URLSearchParams(location.hash.split('?')[1]||'').get('view');
