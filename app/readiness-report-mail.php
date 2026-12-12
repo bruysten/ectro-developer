@@ -3,34 +3,156 @@ declare(strict_types=1);
 
 function readinessMailHtml(array $report, bool $en, string $privacy, ?string $confirm): string {
     $escape = static fn(string $text) => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $t = static fn(string $de,string $english) => $en ? $english : $de;
-    $link = static fn(string $url,string $label) => '<a style="color:#a30060;font-weight:600" href="'.$escape($url).'">'.$escape($label).'</a>';
-    $headings = $en ? ['Established','Pilot','Not yet','Unknown'] : ['Etabliert','Pilot','Noch nicht','Offen'];
-    $table = '<table style="width:100%;border-collapse:collapse;font-size:12px;line-height:1.35"><thead><tr><th></th>';
-    foreach ($headings as $label) $table .= '<th scope="col" style="padding:6px 2px">'.$label.'</th>';
-    $table .= '</tr></thead><tbody>';
-    foreach ($report['topics'] as $row) {
-        $table .= '<tr style="border-top:1px solid #e6e1e4"><th scope="row" style="text-align:left;padding:9px 0;font-weight:400">'.$escape($row['name']).'</th>';
-        foreach (['yes','partial','no','unknown'] as $key) {
-            $value = $row[$key];
-            $table .= '<td align="center" style="color:'.($value?'#292329':'#8c878c').'">'.$value.'</td>';
+    $t = static fn(string $de, string $english) => $en ? $english : $de;
+    $link = static fn(string $url, string $label) => '<a href="'.$escape($url).'" style="color:#9e005e;font-weight:bold">'.$escape($label).'</a>';
+    $accent = '#b2026c';
+    $plum = '#331d2d';
+    $muted = '#635360';
+    $line = '#eadfe3';
+    $table = '<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="border-collapse:collapse;table-layout:fixed">';
+    $bar = static function (array $segments, int $height) use ($table): string {
+        $total = array_sum(array_column($segments, 0));
+        $html = $table.'<tr aria-hidden="true">';
+        foreach ($segments as [$value, $color]) {
+            if ($value <= 0) continue;
+            $width = round(100 * $value / $total, 4).'%';
+            $html .= '<td width="'.$width.'" height="'.$height.'" bgcolor="'.$color.'" style="width:'.$width.';height:'.$height.'px;background-color:'.$color.';font-size:0;line-height:0">&nbsp;</td>';
         }
-        $table .= '</tr>';
+        return $html.'</tr></table>';
+    };
+    $statuses = [
+        'yes' => [$t('Etabliert', 'Established'), $accent],
+        'partial' => ['Pilot', '#e5a0be'],
+        'no' => [$t('Noch nicht', 'Not yet'), '#765868'],
+        'unknown' => [$t('Offen', 'Unknown'), '#e5dde1'],
+    ];
+    $legend = '<thead><tr>';
+    foreach ($statuses as $key => [$label, $color]) {
+        $legend .= '<th scope="col" id="status-'.$key.'" width="25%" align="left" valign="top" style="padding:0 0 12px;color:'.$muted.';font-size:11px;line-height:1.35;font-weight:bold">'
+            .'<span aria-hidden="true" style="color:'.$color.';font-size:16px;line-height:1">&#9632;</span><br>'.$escape($label).'</th>';
     }
-    $table .= '</tbody></table>';
-    $html = '<!doctype html><html lang="'.($en?'en':'de').'"><body style="margin:0;color:#201a20;font:16px/1.55 Arial,sans-serif"><div style="max-width:560px;margin:auto;padding:26px 16px">'
-        .'<strong style="font-size:20px">ECTRO Academy</strong><p style="font-size:13px;margin:0">Human learning. Organisational intelligence.</p>'
-        .'<h1 style="font-size:26px;margin:32px 0 4px">'.$t('Ihr AI Readiness Check','Your AI Readiness Check').'</h1>'
-        .'<strong style="font-size:40px;color:#b2026c">'.$escape($report['range']).' <span style="font-size:18px">/ 7</span></strong>'
-        .'<p>'.$escape($report['summary']).'</p><h2 style="font-size:21px">'.$t('Ihre nächsten Schritte','Next steps').'</h2><ol style="padding-left:22px">';
-    foreach ($report['actions'] as $action) $html .= '<li style="margin-bottom:10px">'.$escape($action).'</li>';
-    $html .= '</ol><h2 style="font-size:21px">'.$t('Ihr Profil','Your profile').'</h2>'.$table
-        .'<p style="font-size:13px">'.$escape($report['method']).'</p>'
-        .'<h2 style="font-size:21px">'.$t('Passendes Format','Suggested format').'</h2><p>'.$escape($report['offer']).'</p>';
+    $profile = '<table aria-label="'.$t('Antworten nach Themen', 'Answers by topic').'" width="100%" border="0" cellspacing="0" cellpadding="0" style="border-collapse:collapse;table-layout:fixed">'
+        .$legend.'</tr></thead>';
+    $known = 0;
+    foreach ($report['topics'] as $index => $row) {
+        $topic = 'topic-'.$index;
+        $segments = [];
+        foreach ($statuses as $key => [, $color]) {
+            $segments[] = [$row[$key], $color];
+        }
+        $known += $row['yes'] + $row['partial'] + $row['no'];
+        $profile .= '<tbody><tr><th id="'.$topic.'" scope="rowgroup" colspan="4" align="left" style="padding:13px 0 7px;border-top:1px solid '.$line.';color:'.$plum.';font-size:15px;line-height:1.35">'
+            .$escape($row['name']).'</th></tr><tr><td colspan="4">'.$bar($segments, 8).'</td></tr><tr>';
+        foreach ($statuses as $key => $_) {
+            $value = $row[$key];
+            $profile .= '<td headers="'.$topic.' status-'.$key.'" style="padding:5px 6px 10px 0;color:'.($value ? $plum : $muted).';font-size:13px;line-height:1.2;font-weight:'.($value ? 'bold' : 'normal').'">'.$value.'</td>';
+        }
+        $profile .= '</tr></tbody>';
+    }
+    $profile .= '</table>';
+
+    $lower = ($report['bounds']['score'] - 1) * 10;
+    $upper = ($report['bounds']['upperScore'] - 1) * 10;
+    $hasRange = $upper > $lower;
+    $scale = $bar([[$lower, $accent], [$upper - $lower, '#e5a0be'], [60 - $upper, '#ecdae2']], 12);
+    $scale .= $table.'<tr aria-hidden="true">';
+    for ($tick = 1; $tick <= 7; $tick++) {
+        $align = $tick === 1 ? 'left' : ($tick === 7 ? 'right' : 'center');
+        $width = $tick === 1 || $tick === 7 ? '8.3333%' : '16.6667%';
+        $scale .= '<td align="'.$align.'" width="'.$width.'" style="width:'.$width.';padding-top:6px;color:'.$muted.';font-size:12px;line-height:1.3">'.$tick.'</td>';
+    }
+    $scale .= '</tr></table>';
+    $scoreLabel = $known === 0 ? $t('Mögliche Spanne', 'Possible range') : $t('Reifegrad', 'Readiness score');
+    $score = $known === 0 ? '1–7' : $escape($report['range']).' <span style="font-size:19px;color:'.$muted.'">/ 7</span>';
+    $scaleLegend = '';
+    if ($hasRange && $known > 0) {
+        $scaleLegend = '<p style="margin:9px 0 0;color:'.$muted.';font-size:12px;line-height:1.4">'
+            .$t('Hellrosa zeigt den Spielraum durch offene Antworten.', 'Light pink shows how far unknown answers could raise the score.').'</p>';
+    }
+
+    $actions = '<ol style="margin:0;padding:0 0 0 24px;color:'.$plum.';font-size:15px;line-height:1.55">';
+    foreach ($report['actions'] as $action) {
+        $actions .= '<li style="padding-left:4px;margin:0 0 10px">'.$escape($action).'</li>';
+    }
+    $actions .= '</ol>';
+    $offer = $escape($report['offer']);
+    $contact = '';
     if ($confirm) {
-        $html .= '<p>'.$t('Sie möchten mit uns über passende Angebote sprechen? Bestätigen Sie Ihre Anfrage innerhalb von 24 Stunden.','Would you like to discuss suitable programmes? Confirm your request within 24 hours.').'</p><p>'
-            .$link($confirm,$t('Kontaktanfrage bestätigen','Confirm contact request')).'</p>';
+        $message = $t('Bestätigen Sie Ihre Anfrage innerhalb von 24 Stunden, damit wir Sie zu passenden Angeboten kontaktieren können.',
+            'Confirm your request within 24 hours so we can contact you to discuss suitable programmes.');
+        $confirmLabel = $t('Kontaktanfrage bestätigen', 'Confirm contact request');
+        $contact = <<<HTML
+<p style="margin:13px 0 15px;color:$plum;font-size:15px;line-height:1.5">$message</p>
+<table role="presentation" border="0" cellspacing="0" cellpadding="0" style="border-collapse:separate">
+    <tr><td align="center" bgcolor="$accent" style="background-color:$accent;border-radius:6px">
+        <a href="{$escape($confirm)}" style="display:inline-block;padding:12px 15px;border:1px solid $accent;border-radius:6px;color:#ffffff;font-size:14px;line-height:1.3;font-weight:bold;text-decoration:none">$confirmLabel</a>
+    </td></tr>
+</table>
+HTML;
     }
-    return $html.'<hr style="border:0;border-top:1px solid #e6e1e4;margin-top:32px"><p style="font-size:13px">intelligence GmbH · Grafenberger Allee 128 · 40237 Düsseldorf<br>'
-        .$link($privacy,$t('Datenschutz','Privacy')).' · '.$link('mailto:'.ACADEMY_CONTACT,ACADEMY_CONTACT).'</p></div></body></html>';
+
+    $lang = $en ? 'en' : 'de';
+    $title = $t('Ihr AI Readiness Check', 'Your AI Readiness Check');
+    $summary = $escape($report['summary']);
+    $method = $escape($report['method']);
+    $privacyLink = $link($privacy, $t('Datenschutz', 'Privacy'));
+    $contactLink = $link('mailto:'.ACADEMY_CONTACT, ACADEMY_CONTACT);
+
+    return <<<HTML
+<!doctype html>
+<html lang="$lang">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f8f4f1;color:$plum;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%">
+<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" bgcolor="#f8f4f1" style="background-color:#f8f4f1">
+<tr><td align="center" style="padding:20px 10px">
+    <!--[if mso]><table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0"><tr><td><![endif]-->
+    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" bgcolor="#fffdfb" style="max-width:600px;background-color:#fffdfb;border:1px solid $line;font-family:Arial,Helvetica,sans-serif;color:$plum;text-align:left">
+        <tr><td style="padding:20px 22px 18px;border-top:4px solid $accent">
+            <p style="margin:0;color:$plum;font-size:20px;line-height:1.2;font-weight:bold">ECTRO Academy</p>
+            <p style="margin:5px 0 0;color:$muted;font-size:12px;line-height:1.4" lang="en">Human learning. Organisational intelligence.</p>
+        </td></tr>
+        <tr><td bgcolor="#f8e9f0" style="padding:24px 22px 23px;background-color:#f8e9f0">
+            <h1 style="margin:0 0 15px;color:$plum;font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:1.12;font-weight:normal">$title</h1>
+            <p style="margin:0;color:$muted;font-size:13px;line-height:1.4;font-weight:bold">$scoreLabel</p>
+            <p style="margin:0 0 13px;color:$accent;font-size:42px;line-height:1.1;font-weight:bold;letter-spacing:-1px">$score</p>
+            $scale
+            $scaleLegend
+            <p style="margin:14px 0 0;color:$plum;font-size:15px;line-height:1.5">$summary</p>
+        </td></tr>
+        <tr><td style="padding:24px 22px 15px">
+            <h2 style="margin:0 0 12px;color:$plum;font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:1.2;font-weight:normal">{$t('Ihr Profil', 'Your profile')}</h2>
+            $profile
+        </td></tr>
+        <tr><td style="padding:22px 22px 10px;border-top:1px solid $line">
+            <h2 style="margin:0 0 12px;color:$plum;font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:1.2;font-weight:normal">{$t('Ihre nächsten Schritte', 'Next steps')}</h2>
+            $actions
+        </td></tr>
+        <tr><td style="padding:5px 22px 22px">
+            <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" bgcolor="#f8e9f0" style="background-color:#f8e9f0;border-left:3px solid $accent">
+            <tr><td style="padding:15px 15px 16px">
+                <h2 style="margin:0 0 4px;color:$plum;font-size:13px;line-height:1.4">{$t('Passendes Format', 'Suggested format')}</h2>
+                <p style="margin:0;color:#9e005e;font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:1.3">$offer</p>
+                $contact
+            </td></tr>
+            </table>
+        </td></tr>
+        <tr><td style="padding:0 22px 20px;color:$muted">
+            <h2 style="margin:0 0 4px;font-size:13px;line-height:1.4">{$t('Zur Einordnung', 'How to read your result')}</h2>
+            <p style="margin:0;font-size:13px;line-height:1.5">$method</p>
+        </td></tr>
+        <tr><td bgcolor="#f8f4f1" style="padding:16px 22px;border-top:1px solid $line;background-color:#f8f4f1;color:$muted;font-size:12px;line-height:1.6">
+            intelligence GmbH · Grafenberger Allee 128 · 40237 Düsseldorf<br>
+            $privacyLink · $contactLink
+        </td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+</td></tr>
+</table>
+</body>
+</html>
+HTML;
 }
