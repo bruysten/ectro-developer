@@ -1,0 +1,190 @@
+.academy-leads {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.academy-leads [hidden] { display: none !important; }
+
+.academy-leads .page-head { gap: 20px; }
+
+.academy-leads-config {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+  margin-bottom: 20px;
+}
+
+.academy-leads-config:empty { display: none; }
+
+.academy-leads-config > div {
+  padding: 14px 20px;
+  min-width: 0;
+}
+
+.academy-leads-config > div + div { border-inline-start: 1px solid var(--border-subtle); }
+
+.academy-leads-config span,
+.academy-leads-info dt {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--text-muted);
+  font: 10px/1.5 var(--font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.academy-leads-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 16px;
+  padding: 16px 20px;
+}
+
+.academy-leads-filters .es-btn { min-height: 48px; }
+
+.academy-leads-count {
+  min-height: 1.5em;
+  margin: 20px 0 10px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.academy-leads-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+}
+
+.academy-leads-list li + li { border-top: 1px solid var(--border-subtle); }
+
+.academy-leads-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .85fr) auto;
+  gap: 20px;
+  align-items: center;
+  width: 100%;
+  padding: 18px 20px;
+  text-align: start;
+  color: var(--text-strong);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.academy-leads-row:hover { background: var(--surface-sunken); }
+
+.academy-leads-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.academy-leads-row > span { min-width: 0; }
+
+.academy-leads-row strong,
+.academy-leads-row small { display: block; }
+
+.academy-leads-row small {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.academy-leads-row small:empty { display: none; }
+
+.academy-leads-badge {
+  display: inline-block;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-sunken);
+  font-size: 12px;
+}
+
+.academy-leads-badge--new { background: var(--surface-accent-soft); }
+
+.academy-leads-arrow {
+  color: var(--text-muted);
+  font-size: 1.25em;
+}
+
+.academy-leads-pager,
+.academy-leads-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.academy-leads-pager {
+  justify-content: center;
+  margin-top: 20px;
+  font-size: 13px;
+}
+
+.academy-leads-detail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.academy-leads-info h2,
+.academy-leads-editor h2 { margin: 0 0 16px; }
+
+.academy-leads-info .academy-leads-interest { margin: -6px 0 18px; }
+
+.academy-leads-info dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.academy-leads-info dd { margin: 0; }
+.academy-leads-info h3 { margin-top: 24px; }
+.academy-leads-message { white-space: pre-wrap; }
+
+.academy-leads-editor fieldset {
+  display: grid;
+  gap: 18px;
+  border: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.academy-leads-editor textarea { min-height: 144px; }
+.academy-leads-editor [data-problem] { margin: 16px 0 0; }
+
+@media (max-width: 1080px) {
+  .academy-leads-detail { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 700px) {
+  .academy-leads-filters { grid-template-columns: minmax(0, 1fr); }
+  .academy-leads-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    padding: 16px;
+  }
+  .academy-leads-row-status { grid-column: 1; }
+  .academy-leads-arrow { grid-area: 1 / 2 / span 3; }
+  .academy-leads :is(.academy-leads-actions, .academy-leads-pager, .page-head) .es-btn,
+  .academy-leads .academy-leads-back { min-height: 44px; }
+}
+
+@media (max-width: 400px) {
+  .academy-leads-info dl,
+  .academy-leads-config { grid-template-columns: minmax(0, 1fr); }
+  .academy-leads-config > div + div {
+    border-inline-start: 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+}

@@ -115,3 +115,12 @@ CREATE INDEX IF NOT EXISTS mcp_oauth_consents_user ON mcp_oauth_consents(user_id
 
 CREATE TABLE IF NOT EXISTS lab_states (id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, kind TEXT NOT NULL CHECK(kind IN ('landscape','readiness','governance')), source_id TEXT REFERENCES lab_objects(id) ON DELETE SET NULL, source_version INTEGER NOT NULL, name TEXT NOT NULL, content TEXT NOT NULL, created_by TEXT REFERENCES users(id) ON DELETE SET NULL, created_at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS lab_states_project ON lab_states(project_id,kind);
+
+CREATE TABLE IF NOT EXISTS academy_leads (
+ id TEXT PRIMARY KEY, source TEXT NOT NULL, email TEXT NOT NULL, name TEXT NOT NULL DEFAULT '',
+ company TEXT NOT NULL DEFAULT '', interest TEXT NOT NULL, lang TEXT NOT NULL, message TEXT NOT NULL DEFAULT '',
+ created_at TEXT NOT NULL, requested_at TEXT NOT NULL, consent TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'new', notes TEXT NOT NULL DEFAULT '', version INTEGER NOT NULL DEFAULT 1,
+ notification TEXT NOT NULL DEFAULT 'pending'
+);
+CREATE INDEX IF NOT EXISTS academy_leads_created ON academy_leads(created_at DESC,id);
