@@ -5,6 +5,7 @@ require_once __DIR__.'/mail.php';
 require_once __DIR__.'/readiness-admin.php';
 require_once __DIR__.'/academy-leads.php';
 require_once __DIR__.'/readiness-report-mail.php';
+require_once __DIR__.'/readiness-radar.php';
 
 function checkCatalogue(bool $en): array {
     $load = static fn($name) => json_decode(file_get_contents(__DIR__."/readiness-$name.json"), true, 32, JSON_THROW_ON_ERROR);
@@ -44,7 +45,7 @@ function checkReport(array $answers, bool $en): array {
     $known = count($answers)-$r['unknown'];
     $summary = $en ? "Based on $known of 30 statements." : "Die Einschätzung beruht auf $known von 30 Aussagen.";
     if (!$known) $summary = $en ? 'All answers are open. Your current position is still unclear.' : 'Alle Aussagen sind offen. Ihr Standort lässt sich noch nicht eingrenzen.';
-    elseif ($r['unknown']) $summary .= $en ? ' The lower value counts only known progress. Clarifying open questions may change the result.' : 'Der untere Wert berücksichtigt nur bekannte Fortschritte. Offene Punkte können die Einordnung verändern.';
+    elseif ($r['unknown']) $summary .= $en ? ' The lower value counts only known progress. Clarifying open questions may change the result.' : ' Der untere Wert berücksichtigt nur bekannte Fortschritte. Offene Punkte können die Einordnung verändern.';
     $gaps = [];
     foreach ($catalog['stages'] as $stage) {
         foreach ($stage['criterionOrder'] as $id) {
@@ -87,8 +88,14 @@ function checkDelivery(array $mail, array $cfg): array {
     return ['mail'=>$enabled,'privacy'=>$valid($privacy)?$privacy:'','contact'=>$enabled && $valid($mail['app_url']) && (bool)filter_var($recipient,FILTER_VALIDATE_EMAIL)];
 }
 
-function checkMail(array $mail, string $to, string $subject, string $text, string $html, ?callable $transport): void {
+function checkMail(array $mail, string $to, string $subject, string $text, string $html, ?callable $transport, ?string $radar): void {
     $message = ['To'=>[['Email'=>$to]],'Subject'=>$subject,'TextPart'=>$text,'HTMLPart'=>$html,'TrackOpens'=>'disabled','TrackClicks'=>'disabled'];
+    if ($radar !== null) {
+        $message['InlinedAttachments'] = [[
+            'ContentType'=>'image/png', 'Filename'=>'profile.png', 'ContentID'=>READINESS_CHART_ID,
+            'Base64Content'=>base64_encode($radar),
+        ]];
+    }
     $result = mailjetSend($mail,$message,false,$transport);
     if ($result['status'] !== 'sent') fail(502,'Mail not confirmed');
 }
@@ -128,7 +135,7 @@ function checkSubmit(array $data, array $mail, array $cfg, ?callable $transport=
     $contact = ($data['contact']??false)===true;
     if ($contact && !$delivery['contact']) fail(503,'Unavailable');
     checkLimit('address:'.$email,3,3600);
-    $title = $en ? 'Your AI Readiness Check' : 'Ihr AI Readiness Check';
+    $title = $en ? 'Your self-assessment' : 'Ihr Selbstcheck';
     $text = "ECTRO Academy\nHuman learning. Organisational intelligence.\n\n$title\n".$report['range']." / 7\n".$report['summary'];
     $text .= $en ? "\n\nNext steps\n" : "\n\nIhre nächsten Schritte\n";
     foreach ($report['actions'] as $i=>$action) $text .= ($i+1).". $action\n";
@@ -145,7 +152,8 @@ function checkSubmit(array $data, array $mail, array $cfg, ?callable $transport=
         $text .= $confirm;
     }
     $text .= "\n\n".$delivery['privacy'];
-    $html=readinessMailHtml($report,$en,$delivery['privacy'],$confirm);
-    checkMail($mail,$email,$title.' · ECTRO Academy',$text."\n\n".$report['method'],$html,$transport);
+    $radar = function_exists('gzcompress') ? readinessRadarPng($report['topics']) : null;
+    $html=readinessMailHtml($report,$en,$delivery['privacy'],$confirm,$radar!==null);
+    checkMail($mail,$email,$title.' · ECTRO Academy',$text."\n\n".$report['method'],$html,$transport,$radar);
     return ['sent'=>true,'contact'=>$contact];
 }

@@ -112,6 +112,10 @@ rejectsLead(422, fn() => checkSubmit([...$delivery, 'delivery'=>false], $mail, $
 $sent = checkSubmit($delivery, $mail, $cfg, $send);
 expectLead($sent === ['sent'=>true, 'contact'=>false] && $messages[1]['To'][0]['Email'] === $delivery['email'] &&
     !str_contains($messages[1]['TextPart'], '#confirm='), 'Result-only delivery sends a localized report without a contact link');
+$inline=$messages[1]['InlinedAttachments'][0];
+expectLead($inline['ContentType']==='image/png' && str_contains($messages[1]['HTMLPart'], 'src="cid:'.$inline['ContentID'].'"') &&
+    base64_decode($inline['Base64Content'],true)===readinessRadarPng(checkReport($answers,true)['topics']) &&
+    !preg_match('/<img[^>]+src="https?:/i',$messages[1]['HTMLPart']), 'Mailjet embeds the calculated profile by CID without remote images');
 expectLead(academyLeadList(['search'=>'report@example.test'])['total'] === 0, 'Result-only delivery does not create a lead');
 rejectsLead(502, fn() => checkSubmit([...$delivery, 'email'=>'not-delivered@example.test'], $mail, $cfg, $failSend));
 

@@ -188,3 +188,6 @@
     border-top: 1px solid var(--border-subtle);
   }
 }
+
+#mailjet-form .mail-enabled{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer}
+#mailjet-form .mail-enabled strong{color:var(--accent)}

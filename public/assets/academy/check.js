@@ -20,12 +20,13 @@ let confirmation = new URLSearchParams(location.hash.slice(1)).get('confirm') ||
 const language = {
   de: {
     privacy: 'Datenschutz', contactLink: 'Kontakt',
-    subtitle: 'Wo steht Ihre Organisation beim Einsatz von KI?',
-    intro: 'Schätzen Sie Ihre digitalen Grundlagen, Ihre Zusammenarbeit und Ihren KI-Einsatz ein. Sie erhalten ein Profil Ihrer Organisation mit konkreten nächsten Schritten.',
+    title: 'Selbstcheck',
+    subtitle: 'Wo steht Ihre Organisation bei Digitalisierung und KI?',
+    intro: 'Schätzen Sie in zehn Themen ein, wie Ihre Teams digital arbeiten und wo KI bereits zum Einsatz kommt. Ihr Ergebnis zeigt Stärken und konkrete nächste Schritte.',
     duration: 'Ca. 5 Minuten', length: '10 Themen', account: 'Ohne Anmeldung',
-    start: 'Check starten', resume: 'Check fortsetzen', sample: 'Beispielauswertung ansehen', sampleTag: 'Beispielauswertung', profile: 'KI-Reifeprofil',
+    start: 'Selbstcheck starten', resume: 'Selbstcheck fortsetzen', sample: 'Beispielauswertung ansehen', sampleTag: 'Beispielauswertung', profile: 'Reifeprofil für Digitalisierung und KI',
     mailNote: 'Eine erste Einschätzung sehen Sie sofort. Den vollständigen Bericht erhalten Sie auf Wunsch per E-Mail.',
-    anonymousNote: 'Ihre Vorschau erscheint sofort. Der E-Mail-Versand ist derzeit deaktiviert.',
+    anonymousNote: 'Ihre Vorschau erscheint sofort. Der Versand ist momentan nicht verfügbar.',
     sampleIntro: 'So könnte die Auswertung einer Organisation aussehen, die bereits digital arbeitet und erste KI-Anwendungen erprobt.',
     example: 'Praxisbeispiel', choose: 'Wählen Sie für jede Aussage die Antwort, die heute am ehesten zutrifft.',
     statuses: ['Etabliert', 'Teilweise / Pilot', 'Noch nicht', 'Weiß ich nicht'],
@@ -46,7 +47,7 @@ const language = {
     email: 'Ihre E-Mail-Adresse', consent: 'Ich willige ein, dass die intelligence GmbH meine E-Mail-Adresse und Auswertung über Mailjet verarbeitet, um mir den Bericht zu senden.',
     contact: 'Ich möchte zusätzlich per E-Mail zu passenden Angeboten beraten werden. Das bestätige ich separat per Link (optional).',
     mailButton: 'Bericht per E-Mail erhalten', sending: 'Einen Moment …', edit: 'Antworten ändern',
-    offline: 'Der E-Mail-Versand ist derzeit deaktiviert. Einen Beispielbericht können Sie sich schon jetzt ansehen.',
+    offline: 'Der Versand ist momentan nicht verfügbar. Einen Beispielbericht können Sie sich schon jetzt ansehen.',
     sent: 'Ihre Auswertung wurde versendet.',
     sentNote: 'Schauen Sie in Ihrem Posteingang nach. Falls die E-Mail dort nicht erscheint, prüfen Sie bitte auch Ihren Spam-Ordner.',
     sentContact: 'In der E-Mail finden Sie einen Link, mit dem Sie Ihre Anfrage für eine persönliche Kontaktaufnahme innerhalb von 24 Stunden bestätigen können.',
@@ -57,15 +58,16 @@ const language = {
     limited: 'Zu viele Versuche. Bitte versuchen Sie es später erneut.',
     expired: 'Der Bestätigungslink ist ungültig, abgelaufen oder wurde bereits verwendet.',
     invalid: 'Bitte prüfen Sie Ihre Angaben und versuchen Sie es erneut.',
-    sessionExpired: 'Ihre Sitzung ist abgelaufen. Laden Sie die Seite neu, um den Check erneut zu öffnen.',
+    sessionExpired: 'Ihre Sitzung ist abgelaufen. Laden Sie die Seite neu, um den Selbstcheck erneut zu öffnen.',
     unavailable: 'Das hat gerade nicht geklappt. Bitte versuchen Sie es erneut.',
   },
   en: {
     privacy: 'Privacy', contactLink: 'Contact',
-    subtitle: 'How ready is your organisation for AI?',
-    intro: 'Assess your digital foundations, how your teams work together, and where you use AI today. Get a profile of your organisation with practical next steps.',
+    title: 'Self-assessment',
+    subtitle: 'Where does your organisation stand on digital practices and AI?',
+    intro: 'Explore ten topics covering how your teams work digitally and where they already use AI. Your results identify strengths and practical next steps.',
     duration: 'About 5 minutes', length: '10 topics', account: 'No sign-in',
-    start: 'Start the check', resume: 'Resume the check', sample: 'View a sample report', sampleTag: 'Sample report', profile: 'AI readiness profile',
+    start: 'Start self-assessment', resume: 'Resume self-assessment', sample: 'View a sample report', sampleTag: 'Sample report', profile: 'Digital and AI readiness profile',
     mailNote: 'See your preview immediately. Request the full report by email if you wish.',
     anonymousNote: 'See your preview immediately. Email delivery is currently unavailable.',
     sampleIntro: 'This example shows an organisation that already works digitally and is piloting its first AI applications.',
@@ -99,7 +101,7 @@ const language = {
     limited: 'Too many attempts. Please try again later.',
     expired: 'This confirmation link is invalid, has expired, or has already been used.',
     invalid: 'Please check your details and try again.',
-    sessionExpired: 'Your session has expired. Reload the page to reopen the check.',
+    sessionExpired: 'Your session has expired. Reload the page to reopen the self-assessment.',
     unavailable: 'Something went wrong. Please try again.',
   },
 };
@@ -153,8 +155,8 @@ function illustration(t) {
 function intro(t) {
   return `<section class="hero page-enter">
     <div class="hero-copy">
-      ${eyebrow('ECTRO Academy · Assessment')}
-      <h1 tabindex="-1">AI Readiness<br>Check<span class="accent">.</span></h1>
+      ${eyebrow('ECTRO Academy')}
+      <h1 tabindex="-1">${t.title}<span class="accent">.</span></h1>
       <p class="hero-subtitle">${t.subtitle}</p>
       <p class="hero-description">${t.intro}</p>
       <ul class="facts"><li>${icon('time')}${t.duration}</li><li>${icon('grid')}${t.length}</li><li>${icon('lock')}${t.account}</li></ul>
@@ -244,7 +246,7 @@ function insight(t) {
 function finish(t) {
   return `<section class="preview page-enter">
     <div class="preview-art">
-      ${eyebrow('AI Readiness Check')}
+      ${eyebrow(t.title)}
       <h1 tabindex="-1">${t.finishTitle}</h1>
       ${dial(t, preview)}
       <p class="dial-caption">${preview.unknown ? t.openPoints(preview.unknown) : t.complete}</p>
@@ -322,6 +324,7 @@ function done(t) {
 function render(focus = false) {
   const t = language[lang];
   document.documentElement.lang = lang;
+  document.title = `${t.title} – ECTRO Academy`;
   document.querySelector('#brand').href = `/?lang=${lang}`;
   document.querySelectorAll('[data-language]').forEach(link => {
     if (link.dataset.language === lang) link.setAttribute('aria-current', 'true');
@@ -448,6 +451,7 @@ async function submit(data, form) {
     }
     const payload = await response.json();
     if (data.preview && payload.preview) {
+      Object.assign(delivery, payload.delivery);
       preview = payload.preview;
       show('finish');
       return;

@@ -13,7 +13,8 @@ $cfg = config() + [
 ];
 try {
     $mail = mailConfig();
-} catch (Throwable) {
+} catch (Throwable $e) {
+    error_log('Self-assessment mail settings unavailable ('.get_class($e).')');
     $mail = ['enabled'=>false];
 }
 $delivery = checkDelivery($mail, $cfg);
@@ -26,6 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 8192) fail(413, 'Request too large');
         $data = input();
         $result = checkSubmit($data, $mail, $cfg);
+        if (isset($result['preview'])) $result['delivery']=$delivery;
         jsonOut($result);
     } catch (ApiError $e) {
         jsonOut(['error'=>'readiness_request'], $e->status);
@@ -66,8 +68,8 @@ $version = static fn(string $name): string => substr(hash_file('sha256', __DIR__
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf9f7">
-  <meta name="description" content="<?= $lang === 'en' ? 'Assess your organisation’s AI readiness in ten steps and identify what to work on next.' : 'Schätzen Sie die KI-Reife Ihrer Organisation in zehn Schritten ein und finden Sie konkrete nächste Schritte.' ?>">
-  <title>AI Readiness Check – ECTRO Academy</title>
+  <meta name="description" content="<?= $lang === 'en' ? 'Assess your organisation’s digital foundations and use of AI in ten steps and identify what to work on next.' : 'Schätzen Sie in zehn Schritten die digitalen Grundlagen und den KI-Einsatz Ihrer Organisation ein und finden Sie konkrete nächste Schritte.' ?>">
+  <title><?= $lang === 'en' ? 'Self-assessment' : 'Selbstcheck' ?> – ECTRO Academy</title>
   <link rel="icon" href="/assets/brand/logo-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/fonts/fonts.css">
   <link rel="stylesheet" href="/assets/academy/check.css?v=<?= $version('check.css') ?>">
@@ -84,7 +86,7 @@ $version = static fn(string $name): string => substr(hash_file('sha256', __DIR__
     </div>
   </header>
   <main id="main" class="shell">
-    <noscript><p><?= $lang === 'en' ? 'Enable JavaScript to complete the AI Readiness Check.' : 'Aktivieren Sie JavaScript, um den AI Readiness Check zu nutzen.' ?></p></noscript>
+    <noscript><p><?= $lang === 'en' ? 'Enable JavaScript to complete the self-assessment.' : 'Aktivieren Sie JavaScript, um den Selbstcheck zu nutzen.' ?></p></noscript>
   </main>
   <footer class="site-footer">
     <div class="shell footer-row">

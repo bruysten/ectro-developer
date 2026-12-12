@@ -8,7 +8,7 @@ const statuses = {
   closed: 'Abgeschlossen',
   withdrawn: 'Widerrufen',
 };
-const sources = {contact: 'Kontaktformular', readiness: 'AI Readiness Check'};
+const sources = {contact: 'Kontaktformular', readiness: 'Selbstcheck'};
 const confirmations = {
   'contact-request-v1': 'Kontaktanfrage im Formular bestätigt',
   'readiness-contact-v1': 'Kontaktanfrage per E-Mail bestätigt',
@@ -43,7 +43,7 @@ export async function mountAcademyLeads(root, {api, get, esc, confirm, toast}) {
         <div>
           <div class="meta">ADMINISTRATION // ECTRO ACADEMY</div>
           <h1>Academy-Leads<span class="accent">.</span></h1>
-          <p>Kontaktanfragen aus der Academy und dem AI Readiness Check bearbeiten.</p>
+          <p>Kontaktanfragen aus der Academy und dem Selbstcheck bearbeiten.</p>
         </div>
         <button type="button" class="${smallButton}" data-refresh>Aktualisieren</button>
       </header>

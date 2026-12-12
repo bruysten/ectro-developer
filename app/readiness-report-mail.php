@@ -1,7 +1,9 @@
 <?php
 declare(strict_types=1);
 
-function readinessMailHtml(array $report, bool $en, string $privacy, ?string $confirm): string {
+const READINESS_CHART_ID = 'self-assessment-profile';
+
+function readinessMailHtml(array $report, bool $en, string $privacy, ?string $confirm, bool $withRadar=false): string {
     $escape = static fn(string $text) => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $t = static fn(string $de, string $english) => $en ? $english : $de;
     $link = static fn(string $url, string $label) => '<a href="'.$escape($url).'" style="color:#9e005e;font-weight:bold">'.$escape($label).'</a>';
@@ -42,7 +44,7 @@ function readinessMailHtml(array $report, bool $en, string $privacy, ?string $co
         }
         $known += $row['yes'] + $row['partial'] + $row['no'];
         $profile .= '<tbody><tr><th id="'.$topic.'" scope="rowgroup" colspan="4" align="left" style="padding:13px 0 7px;border-top:1px solid '.$line.';color:'.$plum.';font-size:15px;line-height:1.35">'
-            .$escape($row['name']).'</th></tr><tr><td colspan="4">'.$bar($segments, 8).'</td></tr><tr>';
+            .sprintf('%02d', $index+1).' · '.$escape($row['name']).'</th></tr><tr><td colspan="4">'.$bar($segments, 8).'</td></tr><tr>';
         foreach ($statuses as $key => $_) {
             $value = $row[$key];
             $profile .= '<td headers="'.$topic.' status-'.$key.'" style="padding:5px 6px 10px 0;color:'.($value ? $plum : $muted).';font-size:13px;line-height:1.2;font-weight:'.($value ? 'bold' : 'normal').'">'.$value.'</td>';
@@ -50,6 +52,17 @@ function readinessMailHtml(array $report, bool $en, string $privacy, ?string $co
         $profile .= '</tr></tbody>';
     }
     $profile .= '</table>';
+    $radar = '';
+    if ($withRadar) {
+        $explanation=$t('Je weiter außen ein Punkt liegt, desto mehr ist im jeweiligen Bereich bereits umgesetzt. Eine Erprobung zählt zur Hälfte.',
+            'The further out a point lies, the more is in place in that area. Pilots count half.');
+        if ($known<30) $explanation.=$t(' Die gestrichelte Linie zeigt den Spielraum durch offene Antworten.',
+            ' The dashed line shows the upper bound for unanswered statements.');
+        if (!$known) $explanation=$t('Alle Angaben sind offen. Die gestrichelte Linie zeigt den gesamten möglichen Bereich.',
+            'All statements are open. The dashed line shows the full possible range.');
+        $radar='<img alt="'.$t('Reifeprofil der zehn Themen. Alle Werte stehen in der Tabelle.','Ten-topic profile. All values are listed in the table.').'" src="cid:'.READINESS_CHART_ID.'" width="320" style="display:block;margin:10px auto 16px;width:100%;max-width:320px;height:auto">'
+            .'<p style="font-size:14px;line-height:1.55;color:'.$muted.';margin:0 0 24px">'.$explanation.'</p>';
+    }
 
     $lower = ($report['bounds']['score'] - 1) * 10;
     $upper = ($report['bounds']['upperScore'] - 1) * 10;
@@ -92,7 +105,7 @@ HTML;
     }
 
     $lang = $en ? 'en' : 'de';
-    $title = $t('Ihr AI Readiness Check', 'Your AI Readiness Check');
+    $title = $t('Ihr Selbstcheck', 'Your self-assessment');
     $summary = $escape($report['summary']);
     $method = $escape($report['method']);
     $privacyLink = $link($privacy, $t('Datenschutz', 'Privacy'));
@@ -125,6 +138,7 @@ HTML;
         </td></tr>
         <tr><td style="padding:24px 22px 15px">
             <h2 style="margin:0 0 12px;color:$plum;font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:1.2;font-weight:normal">{$t('Ihr Profil', 'Your profile')}</h2>
+            $radar
             $profile
         </td></tr>
         <tr><td style="padding:22px 22px 10px;border-top:1px solid $line">
