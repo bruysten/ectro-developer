@@ -31,7 +31,7 @@ export function academyHome(root,{api}){
           <div class="ac-hero"><div>
             <div class="ac-kicker">Human learning. Organisational intelligence.</div>
             <h1>${t('Die Zukunft verstehen.<br>Indem wir sie <em>selbst bauen.</em>','Understand the future.<br>By <em>building it ourselves.</em>')}</h1>
-            <p>${t('KI-Trainings, Executive Bootcamps und Strategieberatung für Unternehmen. In unseren Laboren arbeiten Sie an den Aufgaben Ihrer eigenen Organisation.','AI training, executive bootcamps and strategy consulting for companies. In our labs you work on challenges from your own organisation.')}</p>
+            <p>${t('KI-Trainings, Executive Bootcamps und Teamworkshops zum praktischen Einsatz von KI. In unseren Laboren arbeiten Sie an den Aufgaben Ihrer eigenen Organisation.','AI training, executive bootcamps and hands-on AI workshops for teams. In our labs you work on challenges from your own organisation.')}</p>
             <div class="ac-actions"><a class="ac-btn" href="#offers">${t('Angebote entdecken','Explore programmes')} <span>↓</span></a><a class="ac-link" href="${check}">${t('Selbstcheck starten','Start self-assessment')} <span>↗</span></a></div>
           </div><canvas aria-hidden="true"></canvas></div>
           <div class="ac-paths">${paths.map(([name,desc],i)=>`<a href="#offers" data-path="${i}"><small>${num(i)} / ${['People','Teams','Organisations'][i]}</small><h3>${name} <span>↗</span></h3><p>${desc}</p></a>`).join('')}</div>
@@ -39,7 +39,7 @@ export function academyHome(root,{api}){
       </div>
       <section id="offers" class="ac-wrap ac-section ac-split">
         <div><small>01 / ${t('Angebote','Programmes')}</small><h2>${t('Wenn Menschen lernen, wachsen <em>Organisationen.</em>','When people learn, <em>organisations grow.</em>')}</h2>
-          <p>${t('Im Bootcamp erproben Sie KI selbst. Im Team entwickeln Sie einen Prototyp. Gemeinsam mit uns planen Sie, wie daraus ein verlässlicher Arbeitsablauf wird.','Explore AI in a bootcamp. Build a prototype with your team. Work with us to turn it into a reliable workflow.')}</p>
+          <p>${t('Im Bootcamp erproben Sie KI selbst. Im Team entwickeln Sie einen Prototyp. Im nächsten Workshop geben Sie das Gelernte an andere Teams weiter.','Explore AI in a bootcamp. Build a prototype with your team. In the next workshop, share what you learned with other teams.')}</p>
         </div>
         <div><div class="ac-tabs">${[t('Menschen','People'),'Teams',t('Organisation','Organisation')].map((x,i)=>`<button data-path="${i}">${x}</button>`).join('')}</div><div id="ac-programmes"></div></div>
       </section>
@@ -64,7 +64,7 @@ export function academyHome(root,{api}){
         <h2>${t('Vom Vorstand bis zu den Teams <em>vor Ort.</em>','From the boardroom to <em>every location.</em>')}</h2>
         <p>${t('Wir entwickeln mit Ihnen das persönliche Bootcamp für Ihre Geschäftsführung ebenso wie das Trainingsprogramm für alle Standorte. Ihre Ansprechpartner begleiten Sie vom ersten Konzept bis zur Arbeit in den Laboren.','We design your executive bootcamp as well as training programmes for all your locations. Your contacts work with you from the first concept to hands-on practice in the labs.')}</p>
         <div class="ac-team">${names.map((name,i)=>`<article><img src="/assets/academy/${['tim','sabrina','matthias'][i]}.png" alt="${name}" width="640" height="512" loading="lazy"><h3>${name}</h3><p>${[t('Strategie, Lehre & KI-Transformation','Strategy, education & AI transformation'),t('Kultur, Teams & Lernerlebnisse','Culture, teams & learning experiences'),t('Wissen, Unternehmensgeschichte & Forschung','Knowledge, business history & research')][i]}</p></article>`).join('')}</div>
-        <div class="ac-partners"><div>ECTRO Academy<p>${t('Trainings und interaktive Labore','Training and interactive labs')}</p></div><div><a href="https://bruystenpartners.com/">BRUYSTEN PARTNERS ↗</a><p>${t('Strategie und kultureller Wandel','Strategy and cultural change')}</p></div><div><a href="https://intelligence-gmbh.com/">intelligence GmbH ↗</a><p>${t('Konzeption und technische Planung','Design and technical planning')}</p></div></div>
+        <div class="ac-partners"><div>ECTRO Academy<p>${t('Trainings und interaktive Labore','Training and interactive labs')}</p></div><div><a href="https://bruystenpartners.com/">BRUYSTEN PARTNERS ↗</a><p>${t('Strategieberatung und kultureller Wandel','Strategy consulting and cultural change')}</p></div><div><a href="https://intelligence-gmbh.com/">intelligence GmbH ↗</a><p>${t('Konzeption und technische Planung','Design and technical planning')}</p></div></div>
       </section></div>
       <section id="contact" class="ac-wrap ac-section ac-split"><div><small>05 / ${contact}</small><h2>${t('Was möchten Sie <em>entwickeln?</em>','What would you like to <em>develop?</em>')}</h2><p>${t('Erzählen Sie uns kurz von Ihrem Vorhaben. Wir melden uns persönlich mit einem Vorschlag für das passende Format.','Tell us a little about your plans. We will get back to you personally with a suggested format.')}</p><a href="mailto:hello@intelligence-gmbh.com">hello@intelligence-gmbh.com</a></div>
         <form class="ac-enquiry">

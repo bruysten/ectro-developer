@@ -6,7 +6,7 @@ function governanceAiRating(mixed $raw):array {
  if($out['level']==='proven'&&(!trim($out['evidence'])||!$out['reviewedOn']))fail(422,'Nachweisliche Wirksamkeit benötigt einen Beleg und ein Datum.');return $out;
 }
 function governanceAiAnswers(mixed $raw):array {
- $answers=studioRecord($raw);$ids=array_column(governanceCatalog()['ai'],'id');if(array_diff(array_keys($answers),$ids))fail(422,'Unbekannte AI-Readiness-Frage.');$out=[];
+ $answers=studioRecord($raw);$ids=array_column(governanceCatalog()['ai'],'id');if(array_diff(array_keys($answers),$ids))fail(422,'Unbekannte KI-Reife-Frage.');$out=[];
  foreach($answers as $key=>$rawAnswer){$a=studioRecord($rawAnswer);$value=governanceAiRating($a);$value['basis']=studioEnum($a['basis']??'overall',['overall','resources']);$value['assessments']=[];$used=[];
   foreach(govUniqueRows($a['assessments']??[],100) as $r){$scope=govScope($r['scope']??null);if($scope['type']==='organization')fail(422,'Einen konkreten Datenbestand, Datenfluss oder ein System wählen.');$ref=$scope['type'].':'.$scope['id'];if(isset($used[$ref]))fail(422,'Eine Ressource je Dimension nur einmal bewerten.');$used[$ref]=true;$value['assessments'][]=['id'=>$r['id'],'scope'=>$scope,'label'=>studioText($r['label']??'',180),...governanceAiRating($r)];}
   $out[$key]=$value;

@@ -75,7 +75,7 @@ function readinessMailHtml(array $report, bool $en, string $privacy, ?string $co
         $scale .= '<td align="'.$align.'" width="'.$width.'" style="width:'.$width.';padding-top:6px;color:'.$muted.';font-size:12px;line-height:1.3">'.$tick.'</td>';
     }
     $scale .= '</tr></table>';
-    $scoreLabel = $known === 0 ? $t('Mögliche Spanne', 'Possible range') : $t('Reifegrad', 'Readiness score');
+    $scoreLabel = $known === 0 ? $t('Mögliche Spanne', 'Possible range') : $t('Reifegrad', 'Assessment score');
     $score = $known === 0 ? '1–7' : $escape($report['range']).' <span style="font-size:19px;color:'.$muted.'">/ 7</span>';
     $scaleLegend = '';
     if ($hasRange && $known > 0) {
