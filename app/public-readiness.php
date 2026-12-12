@@ -7,7 +7,13 @@ require_once __DIR__.'/academy-leads.php';
 require_once __DIR__.'/readiness-report-mail.php';
 require_once __DIR__.'/readiness-radar.php';
 
-function checkCatalogue(bool $en): array {
+require_once __DIR__.'/check-models.php';
+
+const CHECK_SCOPES = ['personal','team','organization'];
+
+function checkCatalogue(bool $en, string $scope='organization'): array {
+    if (!in_array($scope,CHECK_SCOPES,true)) fail(422,'Unknown perspective');
+    if ($scope !== 'organization') return perspectiveCatalogue($en,$scope);
     $load = static fn($name) => json_decode(file_get_contents(__DIR__."/readiness-$name.json"), true, 32, JSON_THROW_ON_ERROR);
     $catalog = $load('catalog');
     $topics = $load('language');
@@ -23,11 +29,12 @@ function checkCatalogue(bool $en): array {
         $q['example'] = $en ? $exampleEN : $exampleDE;
         $questions[] = $q;
     }
-    return ['questions'=>$questions,'criteria'=>$criteria,'stages'=>$catalog['stages']];
+    return ['scope'=>$scope,'questions'=>$questions,'criteria'=>$criteria,'stages'=>$catalog['stages']];
 }
 
 // Public assessments never create a project, user or lab revision.
 function checkAssessment(array $answers, array $catalog): array {
+    if ($catalog['scope'] !== 'organization') return perspectiveAssessment($answers,$catalog);
     if (count($answers) !== count($catalog['criteria'])) fail(422,'Incomplete assessment');
     foreach ($catalog['criteria'] as $id => $_) {
         if (!in_array($answers[$id] ?? '', ['yes','partial','no','unknown'], true)) fail(422,'Invalid response');
@@ -36,7 +43,9 @@ function checkAssessment(array $answers, array $catalog): array {
     return array_intersect_key($score, array_flip(['score','upperScore','unknown']));
 }
 
-function checkReport(array $answers, bool $en): array {
+function checkReport(array $answers, bool $en, string $scope='organization'): array {
+    if (!in_array($scope,CHECK_SCOPES,true)) fail(422,'Unknown perspective');
+    if ($scope !== 'organization') return perspectiveReport($answers,$en,$scope);
     $catalog = checkCatalogue($en);
     $r = checkAssessment($answers, $catalog);
     $num = static fn($n) => number_format($n,1,$en ? '.' : ',','');
@@ -70,6 +79,7 @@ function checkReport(array $answers, bool $en): array {
     }
     $offer = match (true) {
         !$known => 'Executive AI Bootcamp',
+        in_array($gaps[0]??'', ['innovation','values','networked_teams'],true) => 'AI Culture Camp',
         in_array($gaps[0]??'', ['training','knowledge','acceptance','collaboration','solutions'],true) => $en ? 'AI training & seminars' : 'KI-Schulungen & Seminare',
         in_array($gaps[0]??'', ['quality','analysis','data_decisions','reporting','realtime'],true) => 'Data & AI Masterclass',
         default => 'AI Leadership Hackathon',
@@ -77,7 +87,25 @@ function checkReport(array $answers, bool $en): array {
     $method=$en
         ? 'This self-assessment starts at 1. Established practices count in full, pilots count half. Each of five digital stages adds up to one point, capped by earlier stages. AI contributes the final point once the digital foundations are complete. Unknowns define the possible range.'
         : 'Diese Orientierungsskala beginnt bei 1. Etabliertes zählt voll, ein Pilot zur Hälfte. Jede der fünf digitalen Stufen bringt bis zu einen Punkt, begrenzt durch die vorherigen Stufen. KI zählt als letzter Punkt, sobald die digitalen Grundlagen vollständig sind. Offene Angaben bestimmen die mögliche Spanne.';
-    return ['bounds'=>$r] + compact('score','range','summary','actions','topics','offer','method');
+    $report = ['bounds'=>$r] + compact('score','range','summary','actions','topics','offer','method');
+    return enrichOrganisationReport($report,$answers,$en);
+}
+
+// Personalise next steps without changing scores across respondents.
+function checkRoleReport(array $answers, bool $en, string $scope, string $role): array {
+    $report = checkReport($answers,$en,$scope);
+    $report['role'] = $role;
+    if ($role==='area') $report['context'] = $en?'Division':'Organisationsbereich';
+    $prompt = match ($role) {
+        'member' => $en?'Try this with a colleague.':'Probieren Sie das zu zweit aus.',
+        'lead' => $en?'Give your team 20 minutes for this in your next meeting.':'Reservieren Sie dafür 20 Minuten im nächsten Teammeeting.',
+        'area' => $en?'Choose a handover between two teams in your division.':'Wählen Sie eine Übergabe zwischen zwei Teams aus Ihrem Bereich.',
+        default => '',
+    };
+    if ($prompt) $report['week'] = $prompt.' '.$report['week'];
+
+    if ($role==='member' && $report['offer']==='AI Leadership Hackathon') $report['offer']=$en?'Applied AI workshop':'KI-Praxisworkshop';
+    return $report;
 }
 
 function checkDelivery(array $mail, array $cfg): array {
@@ -120,35 +148,71 @@ function checkSubmit(array $data, array $mail, array $cfg, ?callable $transport=
         if (($payload['purpose']??'') !== 'readiness-contact-v1' || $payload['expires'] <= time()
             || $payload['to'] !== $cfg['readiness_contact']) fail(422,'Expired link');
         $address = emailField($payload);
+        if (!empty($payload['sharedResult']) && ($data['acceptResult']??false)!==true) fail(422,'Missing result confirmation');
         checkLimit('confirmation:'.$payload['nonce'],1,86400);
-        saveAcademyLead(['email'=>$address,'interest'=>$payload['offer'],'lang'=>$payload['lang'],'requested'=>$payload['requested']],'readiness',$mail,$transport);
+        saveAcademyLead(['email'=>$address,'interest'=>$payload['offer'],'sharedResult'=>$payload['sharedResult']??'','lang'=>$payload['lang'],'requested'=>$payload['requested']],'readiness',$mail,$transport);
         return ['confirmed'=>true];
     }
+    $scope = $data['scope'] ?? 'organization';
+    if (!in_array($scope,CHECK_SCOPES,true)) fail(422,'Invalid perspective');
+    $role = $data['role'] ?? '';
+    $roles = match ($scope) {
+        'team' => ['lead','member'],
+        'organization' => ['','whole','area'],
+        'personal' => [''],
+    };
+    if (!in_array($role,$roles,true)) fail(422,'Invalid role');
     $answers = is_array($data['answers']??null) ? $data['answers'] : [];
     if (($data['preview']??false) === true) {
-        return ['preview'=>checkAssessment($answers, checkCatalogue(false))];
+        if (!isset($data['scope'])) return ['preview'=>checkAssessment($answers, checkCatalogue(false))];
+        $report = checkRoleReport($answers, $en, $scope,$role);
+        $other = checkRoleReport($answers, !$en, $scope,$role);
+        return ['preview'=>$report['bounds'], 'tips'=>[
+            $en?'en':'de'=>array_intersect_key($report,array_flip(['insight','week'])),
+            $en?'de':'en'=>array_intersect_key($other,array_flip(['insight','week'])),
+        ]];
     }
     if (!$delivery['mail']) fail(503,'Unavailable');
-    $report = checkReport($answers, $en);
+    $report = checkRoleReport($answers, $en, $scope,$role);
     if (($data['delivery']??false)!==true) fail(422,'Consent required');
     $email = emailField($data);
     $contact = ($data['contact']??false)===true;
     if ($contact && !$delivery['contact']) fail(503,'Unavailable');
     checkLimit('address:'.$email,3,3600);
-    $title = $en ? 'Your self-assessment' : 'Ihr Selbstcheck';
+    $perspective = match($scope) {
+        'team' => 'Team',
+        'personal' => $en ? 'Personal' : 'Persönlich',
+        'organization' => $role==='area' ? ($en?'Division':'Bereich') : 'Organisation',
+    };
+    $title = ($en ? 'Your self-assessment' : 'Ihr Selbstcheck').' · '.$perspective;
+    $sharedResult = '';
+    if ($contact && ($data['shareResult']??false)===true) {
+        // Only a server-derived summary travels in the sealed double-opt-in link.
+        $sharedResult = $title.' · '.$report['range'].' / 7';
+    }
+    $report['shareResult'] = $sharedResult!=='';
     $text = "ECTRO Academy\nHuman learning. Organisational intelligence.\n\n$title\n".$report['range']." / 7\n".$report['summary'];
+    $text .= "\n\n".$report['insight'];
+    if ($report['strengths']) $text .= ($en?"\nStrengths · ":"\nStärken · ").implode(', ',$report['strengths']);
+    $text .= ($en?"\n\nThis week\n":"\n\nDiese Woche\n").$report['week'];
+    $text .= ($en?"\n\nIn 30 days\n":"\n\nIn 30 Tagen\n").$report['month']."\n".readinessRepeatUrl($scope,$en,$role);
     $text .= $en ? "\n\nNext steps\n" : "\n\nIhre nächsten Schritte\n";
     foreach ($report['actions'] as $i=>$action) $text .= ($i+1).". $action\n";
-    $text .= $en ? "\nYour profile (established / pilot / not yet / unknown)\n" : "\nIhr Profil (etabliert / Pilot / noch nicht / unbekannt)\n";
+    if ($scope!=='organization') $text .= $en ? "\nYour profile (yes / partly / not yet / unknown)\n" : "\nIhr Profil (trifft zu / teilweise / noch nicht / offen)\n";
+    else $text .= $en ? "\nYour profile (established / pilot / not yet / unknown)\n" : "\nIhr Profil (etabliert / Pilot / noch nicht / unbekannt)\n";
     foreach ($report['topics'] as $t) $text .= $t['name']."  ".$t['yes']." / ".$t['partial']." / ".$t['no']." / ".$t['unknown']."\n";
     $text .= $en ? "\nThis self-assessment is a guide, not a certification.\nSuggested format · " : "\nDie Selbsteinschätzung dient zur Orientierung.\nPassendes Format · ";
     $text .= $report['offer'];
     $confirm=null;
     if ($contact) {
         $token = encryptSecret(json_encode(['purpose'=>'readiness-contact-v1','email'=>$email,'to'=>$cfg['readiness_contact'],
-            'lang'=>$en?'en':'de','offer'=>$report['offer'],'requested'=>now(),'expires'=>time()+86400,'nonce'=>id()],JSON_THROW_ON_ERROR));
+            'lang'=>$en?'en':'de','offer'=>(isset($data['scope'])?$perspective.' · ':'').$report['offer'],'sharedResult'=>$sharedResult,'requested'=>now(),'expires'=>time()+86400,'nonce'=>id()],JSON_THROW_ON_ERROR));
         $text .= $en ? "\n\nConfirm your request for a personal email within 24 hours.\n" : "\n\nBestätigen Sie Ihre Anfrage für eine persönliche Kontaktaufnahme innerhalb von 24 Stunden.\n";
         $confirm = rtrim($mail['app_url'],'/').'/readiness/?lang='.($en?'en':'de').'#confirm='.rawurlencode($token);
+        if ($sharedResult!=='') {
+            $confirm .= '&result=1';
+            $text .= $en ? "Your request includes saving the overall score in our CRM.\n" : "Ihre Anfrage umfasst die Speicherung des Gesamtwerts in unserem CRM.\n";
+        }
         $text .= $confirm;
     }
     $text .= "\n\n".$delivery['privacy'];

@@ -2,7 +2,7 @@
   "public/assets/THIRD-PARTY-LICENSES.txt": "d7179567a2286416fa607501f46b5f8512ccf85597ba855ca2e6b23607e3fe93",
   "public/assets/admin.css": "a7a99a8acd22952e64fbbeb29474cc998483f1bd1daddc4688c6c8d9f439ac2d",
   "public/assets/app.css": "ad54f97490cb8fc58c9ecd464c38daac1e0b1a70676c4b512f2532986c446960",
-  "public/assets/app.js": "f1fc61c723ce345c8ad5e4158f8b88446d6114a60fd92c376acb3cf43f34e492",
+  "public/assets/app.js": "192b03cdbecd7e3b9d7263c3478d72dcb503f7d3740fd518de8cce1726fff412",
   "public/assets/archive-ocr-worker.js": "3993e0291d2e0bb3ca8b1e04c57f7035009b8b6bf6e2f8c1753a3e54275ff96f",
   "public/assets/brand/logo-dark.svg": "2b33fd5248db698e5f95a19bb12af84defbf8c787c8292fefa7c87c48ffc1371",
   "public/assets/brand/logo-icon.svg": "43003eecd874d3596644157d68a4647ac0d0f0bd6e7f2336fde0a68b04c6fe7e",
@@ -76,11 +76,13 @@
   "public/assets/studio.css": "1df03297230d0bc811b8b4f7f6f176e743730e85208689a7d04c3c7d43663a0e",
   "public/assets/vector-worker.js": "dbcfe96c01d0627aef93a2de61551dcebf4c0f82c4148769c4b3e1d291d89a05",
   "app/certs/hetzner-mysql-ca.pem": "1da43be7f918ae2226a5f689d64535e2e3846b8ba2b15c2e4faed5c7f247f5b8",
-  "public/assets/academy/check.css": "6d14a0155269cbf1a1984e1847ffaf87760d9b50cce30d906790e173c232fe9c",
-  "public/assets/academy/check.js": "c86ed0526c7703067d05fa489b5270ffba1f580b704b9abf77425e22c8e21ddb",
-  "public/assets/academy/home.css": "6a5f452a1585cc3ad59fea864a2f17cf58da17bb07d69cc144e4df63dd5fe472",
+  "public/assets/academy/check.css": "14293a690d1dc1e859e87fd07736c0dc155d0f410a51aaf4a4252215e59339c1",
+  "public/assets/academy/check.js": "73b237ba41fc81150bfba1f75b17efbf15dd2c6bb8034234a06916a97c64cb14",
+  "public/assets/academy/home.css": "23a253604c67febe2aeabf75b8c844c7560332fb5718fe6eff4910c673c56e91",
   "public/assets/academy/leads.css": "a385a3c37f69f95e849c5ceead76efeac84966e1c054dd38e0b08d468e92a26e",
   "public/assets/academy/matthias.png": "c9ae328214b67891024c7a555d62603e2989986ccb49bb6faad706f6256ab1a0",
   "public/assets/academy/sabrina.png": "6246de07713732985f6c2a948f3889a672850f29f2fb49e955f288251d6de4fd",
-  "public/assets/academy/tim.png": "cc88e7d13429a1579c8c4689d2d7bde5687943c4ba20153957eeb9b00bf91a14"
+  "public/assets/academy/tim.png": "cc88e7d13429a1579c8c4689d2d7bde5687943c4ba20153957eeb9b00bf91a14",
+  "public/assets/academy/teamcheck.css": "517a41219d6bc0f5461a524bae8673f0b996aa9f9de2fb7bec12f2c394a2885d",
+  "public/assets/academy/teamcheck.js": "745779e3386b87637c430b73b7b14cf26ba903ce3c5871b70fb2d78cc919ff4e"
 }

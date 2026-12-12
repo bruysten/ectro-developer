@@ -11,6 +11,7 @@ const statuses = {
 const sources = {contact: 'Kontaktformular', readiness: 'Selbstcheck'};
 const confirmations = {
   'contact-request-v1': 'Kontaktanfrage im Formular bestätigt',
+  'readiness-result-v1': 'Kontakt und Freigabe des Gesamtwerts per E-Mail bestätigt',
   'readiness-contact-v1': 'Kontaktanfrage per E-Mail bestätigt',
 };
 const notifications = {

@@ -42,24 +42,28 @@ final class ReadinessRadar {
 
         $axes = $verified = $possible = $markers = [];
         $hasUnknown = $markedCenter = false;
+        $singleStatement = true;
         foreach (array_values($topics) as $index => $topic) {
             $angle = 2 * M_PI * $index / 10 - M_PI / 2;
             $direction = [cos($angle), sin($angle)];
-            $progress = ($topic['yes'] + 0.5 * $topic['partial']) / 3;
+            $total = $topic['yes'] + $topic['partial'] + $topic['no'] + $topic['unknown'];
+            if ($total < 1) throw new InvalidArgumentException('A readiness topic needs at least one statement.');
+            $singleStatement = $singleStatement && $total === 1;
+            $progress = ($topic['yes'] + 0.5 * $topic['partial']) / $total;
             $point = $this->radial($direction, self::RADIUS * $progress);
             $unknown = $topic['unknown'];
             $hasUnknown = $hasUnknown || $unknown > 0;
             $axes[] = $direction;
             $verified[] = $point;
-            $possible[] = $this->radial($direction, self::RADIUS * ($progress + $unknown / 3));
-            if ($unknown < 3 && ($progress > 0 || !$markedCenter)) {
+            $possible[] = $this->radial($direction, self::RADIUS * ($progress + $unknown / $total));
+            if ($unknown < $total && ($progress > 0 || !$markedCenter)) {
                 $markers[] = $point;
                 $markedCenter = $markedCenter || $progress === 0.0;
             }
         }
 
-        // The three rings correspond to one, two, and three fully established statements.
-        foreach ([1 / 3, 2 / 3, 1] as $radius) {
+        // The inner rings mark partial progress for one statement or one/two established statements for three.
+        foreach ($singleStatement ? [0.5, 1] : [1 / 3, 2 / 3, 1] as $radius) {
             $ring = array_map(fn(array $axis) => $this->radial($axis, self::RADIUS * $radius), $axes);
             $this->outline($ring, $radius === 1 ? 2 : 1.5, self::WEB, $radius === 1 ? 0.52 : 0.37);
         }

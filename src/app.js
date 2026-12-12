@@ -183,6 +183,17 @@ function showAccessWindow(account){
   app.innerHTML=ui`<main class="access-window-page"><section class="panel"><img src="/assets/brand/logo-dark.svg" alt="Entrosphere"><div class="meta">LERNUMGEBUNG // ZUGRIFF</div><h1>Derzeit kein Zugriff.</h1><p>${esc(account.access.message)}</p><p class="muted">Bei Fragen zum Zugriffszeitraum wenden Sie sich an Ihre Kursleitung.</p><div class="toolbar">${button('Zugriff prüfen','access-check','primary','refresh')}${account.role==='admin'?'<a class="es-btn es-btn--secondary" href="/admin/">Zum Adminbereich</a>':''}${button('Abmelden','access-logout')}</div></section></main>`;
   bind('access-check',()=>checkAccessWindow());bind('access-logout',async()=>{clearTimeout(accessTimer);await api('logout',{});user=null;await boot();});armAccessWindow();
 }
+function teamCheckReturn(){
+  if(admin)return null;
+  const params=new URLSearchParams(location.search),mode=params.get('teamcheck'),lang=params.get('lang')==='en'?'en':'de';
+  if(mode==='join')return '/teamcheck/?lang='+lang+'&join=1&resume=1';
+  return mode==='dashboard'?'/teamcheck/?lang='+lang:null;
+}
+function resumeTeamCheck(){
+  const target=teamCheckReturn();
+  if(!target)return false;
+  location.replace(target);return true;
+}
 async function boot(){
   clearTimeout(accessTimer);
   try{const data=await api('bootstrap');user=data.user;setAddressMode(admin?'formal':user?.address?.mode);csrf=data.csrf;flags=data.features;phpExecutionMode=data.php_execution_mode||'browser';
@@ -190,7 +201,7 @@ async function boot(){
     if(!user){login(data.setup_required);return;}
     if(admin&&user.role!=='admin'){location.replace('/');return;}
     if(user.access?.allowed===false){showAccessWindow(user);return;}accessScreen=false;armAccessWindow();
-    shell();if(user.must_change_password)await passwordModal(true);await route();
+    shell();if(user.must_change_password)await passwordModal(true);if(!resumeTeamCheck())await route();
   }catch(e){app.innerHTML=empty('Die Anwendung ist noch nicht bereit',esc(e.message),'settings');}
 }
 function login(setupRequired){
@@ -200,11 +211,23 @@ function login(setupRequired){
   disposeLayout?.();disposeLayout=null;
   const setup=setupRequired&&admin;
   app.innerHTML=`<div class="login"><section class="login-story"><img src="/assets/brand/logo-dark.svg" alt="Entrosphere"><div><div class="meta">DEVELOPER // ${admin?'ADMINISTRATION':'LEARNING WORKSPACE'}</div><h1>Verstehen.<br>Entwickeln.<br><span>Weiterdenken.</span></h1><p>Ein eigener Raum für Ideen, Code und den nächsten Schritt.</p><div class="login-indices"><div><small>01 // CODE</small><strong>Ausprobieren.</strong></div><div><small>02 // RUN</small><strong>Ergebnisse sehen.</strong></div><div><small>03 // LEARN</small><strong>Gemeinsam lernen.</strong></div></div></div><footer class="meta">ENTROSPHERE DEVELOPER<br>HTML · CSS · JAVASCRIPT · PHP · PYTHON</footer></section><section class="login-panel"><div class="login-form"><div class="meta"><span class="accent">${admin?'02':'01'}</span> // ${setup?'ERSTE EINRICHTUNG':admin?'ADMIN-ZUGANG':'IHR ZUGANG'}</div><h2>${setup?'Bereit für den Start.':admin?'Alles im Blick.':'Willkommen zurück.'}</h2><p>${setup?ui('Erstellen Sie den ersten Administrator mit Ihrem Einrichtungsschlüssel.'):admin?'Benutzer, Gruppen und Freigaben an einem Ort.':ui('Melden Sie sich an und machen Sie dort weiter, wo Ihre letzte Idee aufgehört hat.')}</p><form class="form" id="login-form">${setup?field('Einrichtungsschlüssel','token','','password','Aus dem GitHub-Secret APP_SETUP_TOKEN.','required autocomplete="off"')+field(ui('Ihr Name'),'name','','text','','required autocomplete="name"'):''}${field('E-Mail-Adresse','email','','email','','required autocomplete="username"')}<label class="field"><span>Passwort</span><div class="login-password-control"><input id="login-password" name="password" type="password" ${setup?'required minlength="12" autocomplete="new-password"':'required autocomplete="current-password"'}><button class="login-password-toggle" type="button" aria-label="Passwort anzeigen" aria-pressed="false">${icon('visibility')}</button></div>${setup?'<small>Mindestens 12 Zeichen.</small>':''}</label><div class="error" role="alert"></div><button class="es-btn es-btn--primary" type="submit">${setup?'Administrator erstellen':'Anmelden'}${icon('arrow_forward')}</button>${setup?'':'<button type="button" class="link" data-action="password-forgot">Passwort vergessen?</button>'}</form><div class="form-foot"><span class="muted">${admin?'Lernumgebung':ui('Zugang erhalten Sie von Ihrer Kursleitung.')}</span><a href="${admin?'/':'/admin/'}">${admin?'Zum Benutzer-Login':'Admin-Zugang'} ${icon('arrow_forward')}</a></div></div></section></div>`;
-  if(!admin && recoveryToken===null)academyHome(app,{api});
-  else bind('password-forgot',()=>passwordRecoveryScreen('forgot'));
+  if(!admin && recoveryToken===null){
+    academyHome(app,{api});
+    if(teamCheckReturn()){
+      const languageLink=$('.ac-lang');
+      if(languageLink){
+        const target=new URL(languageLink.href);
+        target.searchParams.set('teamcheck',new URLSearchParams(location.search).get('teamcheck'));
+        target.hash='login-form';
+        languageLink.href=target.href;
+      }
+      const email=$('#login-form [name="email"]');
+      if(email.getClientRects().length)email.focus();else $('.ac-mobile-login')?.click();
+    }
+  }else bind('password-forgot',()=>passwordRecoveryScreen('forgot'));
   const password=$('#login-password'),passwordToggle=$('.login-password-toggle');
   passwordToggle.onclick=()=>{const visible=password.type==='password';password.type=visible?'text':'password';passwordToggle.setAttribute('aria-pressed',String(visible));passwordToggle.setAttribute('aria-label',visible?'Passwort verbergen':'Passwort anzeigen');passwordToggle.innerHTML=icon(visible?'visibility_off':'visibility');password.focus();};
-  $('#login-form').onsubmit=async e=>{e.preventDefault();const form=e.target,submit=$('button[type="submit"]',form),data=Object.fromEntries(new FormData(form));submit.disabled=true;$('.error',form).textContent='';try{if(setup){await api('setup',data);toast(ui('Ihr Administrator wurde angelegt.'));login(false);}else{const result=await api('login',{...data,portal:admin?'admin':'user'});user=result.user;csrf=result.csrf;flags=result.features;accessScreen=false;accessRefreshPending=false;armAccessWindow();shell();if(user.must_change_password)await passwordModal(true);await route();}}catch(err){$('.error',form).textContent=uiError(err.message);}finally{submit.disabled=false;}};
+  $('#login-form').onsubmit=async e=>{e.preventDefault();const form=e.target,submit=$('button[type="submit"]',form),data=Object.fromEntries(new FormData(form));submit.disabled=true;$('.error',form).textContent='';try{if(setup){await api('setup',data);toast(ui('Ihr Administrator wurde angelegt.'));login(false);}else{const result=await api('login',{...data,portal:admin?'admin':'user',resume_team_check:teamCheckReturn()?.includes('&join=1')||false});user=result.user;csrf=result.csrf;flags=result.features;accessScreen=false;accessRefreshPending=false;armAccessWindow();shell();if(user.must_change_password)await passwordModal(true);if(!resumeTeamCheck())await route();}}catch(err){$('.error',form).textContent=uiError(err.message);}finally{submit.disabled=false;}};
 }
 function passwordRecoveryScreen(mode){
   const reset=mode==='reset',panel=$('.login-form');
@@ -226,9 +249,9 @@ function passwordRecoveryScreen(mode){
   $('input',form)?.focus();
 }
 function workspaceNavigation(){
-  const labNav=[...(flags.editor?[['editor','Coding Lab','code']]:[]),...((dataLabAccess(flags).datasets||flags.converter)?[['data-lab','Daten Lab','analytics']]:[]),...(flags.files&&flags.graph?[['graph','Graph Lab','hub']]:[]),...(flags.files&&(flags.ai||flags.rag||flags.neural)?[['ai-lab','KI Lab','neurology']]:[]),...Object.values(STUDIO_LABS).filter(l=>flags.files&&flags[l.feature]).map(l=>[l.route,l.navTitle||l.title,l.icon])];
+  const labNav=[...(flags.editor?[['editor','Coding Lab','code']]:[]),...((dataLabAccess(flags).datasets||flags.converter)?[['data-lab','Daten Lab','analytics']]:[]),...(flags.files&&flags.graph?[['graph','Graph Lab','hub']]:[]),...(flags.files&&(flags.ai||flags.rag||flags.neural)?[['ai-lab','KI Lab','neurology']]:[]),...Object.values(STUDIO_LABS).filter(l=>flags.files&&flags[l.feature]).map(l=>[l.route,l.navTitle||l.title,l.icon]),...(user.role==='teacher'&&flags.readiness_lab?[['teamcheck','Team-Selbstcheck','groups']]:[])];
   const nav=admin?[['dashboard','Übersicht','space_dashboard'],['users','Benutzer','person'],['groups','Gruppen','groups'],['templates','Projekttypen','inventory_2'],['features','Freigaben','tune'],['labs','Labore & KI','hub'],['readiness','Selbstcheck','query_stats'],['leads','Leads','contacts'],['materials','Materialien','folder_special'],['mail','Mail','mail'],['statistics','Nutzungsstatistik','query_stats']]:[['dashboard','Übersicht','space_dashboard'],...(flags.files?[['projects','Projekte','workspaces'],['files','Dateien','folder_open']]:[]),...(flags.database?[['database','Datenbanken','database']]:[]),...(labNav.length?[['labs','Labore','science']]:[]),['materials','Materialien','folder_special'],...(flags.chat?[['chat','Gruppenchat','forum']]:[]),...(flags.team?[['team','Team','groups']]:[])];
-  const navLink=([r,label,glyph],i)=>`<a href="#${r}" data-route="${r}" aria-label="${esc(label)}">${icon(glyph)}<span class="nav-text">${esc(label)}</span><span class="nav-tooltip" aria-hidden="true">${esc(label)}</span>${i===undefined?'':`<span class="nav-index">${String(i+1).padStart(2,'0')}</span>`}</a>`;
+  const navLink=([r,label,glyph],i)=>`<a href="${r==='teamcheck'?'/teamcheck/':'#'+r}" data-route="${r}" aria-label="${esc(label)}">${icon(glyph)}<span class="nav-text">${esc(label)}</span><span class="nav-tooltip" aria-hidden="true">${esc(label)}</span>${i===undefined?'':`<span class="nav-index">${String(i+1).padStart(2,'0')}</span>`}</a>`;
   return nav.map((item,i)=>!admin&&item[0]==='labs'?`<details class="nav-lab-group"><summary aria-label="Labore">${icon('science')}<span class="nav-text">Labore</span><span class="nav-tooltip" aria-hidden="true">Labore</span><span class="nav-index">${String(i+1).padStart(2,'0')}</span>${icon('expand_more').replace('class="icon"','class="icon nav-lab-chevron"')}</summary><div class="nav-lab-links">${[['labs','Alle Labs','grid_view'],...labNav].map(item=>navLink(item)).join('')}</div></details>`:navLink(item,i)).join('');
 }
 function shell(){
@@ -905,7 +928,7 @@ async function team(version){
 function refreshLabsHub(version){
   if(version!==routeVersion)return;const old=$('.studio-hub'),height=old?.style.getPropertyValue('--hub-card-height'),active=document.activeElement,focused=old?.contains(active)?active.closest('a')?.getAttribute('href'):null,x=scrollX,y=scrollY;
   const params=new URLSearchParams(location.hash.split('?')[1]||'');disposeLabs?.();disposeLabs=null;
-  if(render(labsHubHtml(flags,icon,params.get('project')||activeProject||rememberedProject()||''),version)){const hub=$('.studio-hub');if(height)hub.style.setProperty('--hub-card-height',height);disposeLabs=equalizeLabCards(hub);if(focused)[...hub.querySelectorAll('a')].find(a=>a.getAttribute('href')===focused)?.focus({preventScroll:true});if(old)scrollTo(x,y);}
+  if(render(labsHubHtml(flags,icon,params.get('project')||activeProject||rememberedProject()||'',user.role==='teacher'&&flags.readiness_lab),version)){const hub=$('.studio-hub');if(height)hub.style.setProperty('--hub-card-height',height);disposeLabs=equalizeLabCards(hub);if(focused)[...hub.querySelectorAll('a')].find(a=>a.getAttribute('href')===focused)?.focus({preventScroll:true});if(old)scrollTo(x,y);}
 }
 async function studioHub(version){refreshLabsHub(version);}
 async function studioPage(version){if(!render('<div id="studio-root"></div>',version))return;const dispose=await mountStudio($('#studio-root'),{api,get,esc,icon,modal,confirm,toast,flags,user,project:activeProject||rememberedProject(),isCurrent:()=>version===routeVersion,setDirty:value=>{dirty=value;},onProject:pid=>{activeProject=pid;rememberProject(pid);},onObject:id=>{labObjectId=id;labView={};lastHash=location.hash;publishPresence();}});if(version===routeVersion)disposeLabs=dispose;else dispose();}

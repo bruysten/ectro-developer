@@ -78,17 +78,45 @@ function saveMailConfig(array $u,array $d):void {
         query("INSERT INTO settings VALUES('mailjet',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",[json_encode($c)]);audit($u['id'],'admin.mailjet.save');
     });
 }
+function mailjetRequest(array $config,array $payload,?callable $transport=null):array {
+    if ($transport) {
+        [$status,$body] = $transport($payload);
+    } else {
+        $handle = curl_init('https://api.mailjet.com/v3.1/send');
+        $body = '';
+        $protocolOption = defined('CURLOPT_PROTOCOLS_STR') ? CURLOPT_PROTOCOLS_STR : CURLOPT_PROTOCOLS;
+        curl_setopt_array($handle,[
+            CURLOPT_POST=>true,
+            CURLOPT_POSTFIELDS=>json_encode($payload,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),
+            CURLOPT_HTTPHEADER=>['Content-Type: application/json'],
+            CURLOPT_HTTPAUTH=>CURLAUTH_BASIC,
+            CURLOPT_USERPWD=>decryptSecret($config['api_key']).':'.decryptSecret($config['api_secret']),
+            CURLOPT_CONNECTTIMEOUT=>4,
+            CURLOPT_TIMEOUT=>12,
+            CURLOPT_FOLLOWLOCATION=>false,
+            $protocolOption=>defined('CURLOPT_PROTOCOLS_STR') ? 'https' : CURLPROTO_HTTPS,
+            CURLOPT_SSL_VERIFYPEER=>true,
+            CURLOPT_SSL_VERIFYHOST=>2,
+            CURLOPT_WRITEFUNCTION=>static function ($handle,string $chunk) use (&$body): int {
+                if (strlen($body)+strlen($chunk)>65536) return 0;
+                $body .= $chunk;
+                return strlen($chunk);
+            },
+        ]);
+        $ok = curl_exec($handle);
+        $status = (int)curl_getinfo($handle,CURLINFO_HTTP_CODE);
+        curl_close($handle);
+        if ($ok===false) return [0,[]];
+    }
+    $reply = json_decode($body,true);
+    return [$status,is_array($reply)?$reply:[]];
+}
 function mailjetSend(array $config,array $message,bool $sandbox=false,?callable $transport=null):array {
     $message['From']=['Email'=>$config['sender_email'],'Name'=>$config['sender_name']];$payload=['Messages'=>[$message]];if($sandbox)$payload['SandboxMode']=true;
+    if(!$transport&&!extension_loaded('curl'))return ['status'=>'failed','message'=>'PHP-cURL ist auf dem Server nicht verfügbar.'];
     try {
-        if($transport){[$status,$body]=$transport($payload);}else{
-            if(!extension_loaded('curl'))return ['status'=>'failed','message'=>'PHP-cURL ist auf dem Server nicht verfügbar.'];
-            $handle=curl_init('https://api.mailjet.com/v3.1/send');$body='';
-            curl_setopt_array($handle,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>json_encode($payload,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),CURLOPT_HTTPHEADER=>['Content-Type: application/json'],CURLOPT_HTTPAUTH=>CURLAUTH_BASIC,CURLOPT_USERPWD=>decryptSecret($config['api_key']).':'.decryptSecret($config['api_secret']),CURLOPT_CONNECTTIMEOUT=>4,CURLOPT_TIMEOUT=>12,CURLOPT_FOLLOWLOCATION=>false,(defined('CURLOPT_PROTOCOLS_STR')?CURLOPT_PROTOCOLS_STR:CURLOPT_PROTOCOLS)=>(defined('CURLOPT_PROTOCOLS_STR')?'https':CURLPROTO_HTTPS),CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_WRITEFUNCTION=>static function($ch,$chunk)use(&$body){if(strlen($body)+strlen($chunk)>65536)return 0;$body.=$chunk;return strlen($chunk);}]);
-            $ok=curl_exec($handle);$status=(int)curl_getinfo($handle,CURLINFO_HTTP_CODE);curl_close($handle);
-            if($ok===false)return ['status'=>'uncertain','message'=>'Keine eindeutige Antwort von Mailjet. Vor erneutem Versand bitte in Mailjet prüfen.'];
-        }
-        $reply=json_decode($body,true);
+        [$status,$reply]=mailjetRequest($config,$payload,$transport);
+        if($status===0)return ['status'=>'uncertain','message'=>'Keine eindeutige Antwort von Mailjet. Vor erneutem Versand bitte in Mailjet prüfen.'];
         if($status>=200&&$status<300&&($reply['Messages'][0]['Status']??'')==='success')return ['status'=>'sent','message'=>$sandbox?'Verbindung und Absender von Mailjet bestätigt.':'Von Mailjet zum Versand angenommen.'];
         if($status>=400&&$status<500)return ['status'=>'failed','message'=>'Mailjet hat die Anfrage abgelehnt (HTTP '.$status.'). Bitte Schlüssel, Absender und Versandlimit prüfen.'];
         if($status>=200&&$status<300&&($reply['Messages'][0]['Status']??'')==='error')return ['status'=>'failed','message'=>'Mailjet hat die Nachricht abgelehnt. Bitte den bestätigten Absender und die Verbindung prüfen.'];

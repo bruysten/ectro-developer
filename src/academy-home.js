@@ -30,7 +30,7 @@ export function academyHome(root,{api}){
         <div class="ac-wrap">
           <div class="ac-hero"><div>
             <div class="ac-kicker">Human learning. Organisational intelligence.</div>
-            <h1>${t('Die Zukunft verstehen.<br>Indem wir sie <em>selbst bauen.</em>','Understand the future.<br>By <em>building it ourselves.</em>')}</h1>
+            <h1>${t('Die Zukunft verstehen.<br>Indem wir sie <em>selbst bauen.</em>','Understand<br>the future.<br>By building it<br><em>ourselves.</em>')}</h1>
             <p>${t('KI-Trainings, Executive Bootcamps und Teamworkshops zum praktischen Einsatz von KI. In unseren Laboren arbeiten Sie an den Aufgaben Ihrer eigenen Organisation.','AI training, executive bootcamps and hands-on AI workshops for teams. In our labs you work on challenges from your own organisation.')}</p>
             <div class="ac-actions"><a class="ac-btn" href="#offers">${t('Angebote entdecken','Explore programmes')} <span>↓</span></a><a class="ac-link" href="${check}">${t('Selbstcheck starten','Start self-assessment')} <span>↗</span></a></div>
           </div><canvas aria-hidden="true"></canvas></div>
@@ -50,14 +50,14 @@ export function academyHome(root,{api}){
           <div><h3>${t('Vom Experiment zur eigenen Organisation','From experiment to organisation')}</h3>
             <p>${t('In den Academy Labs arbeiten Sie mit Ihren eigenen Abläufen. Wählen Sie, was Sie mit Ihrem Team vertiefen möchten.','Use your own workflows in the Academy Labs. Choose what to explore with your team.')}</p>
           </div>
-          <div>${labs.map(([name,body],i)=>`<details name="lab"><summary><small>${num(i)}</small> ${name}</summary><p>${body}</p>${link(request,[4,2,1,4,5,3][i])}</details>`).join('')}</div>
+          <div>${labs.map(([name,body],i)=>`<details name="lab"><summary><small>${num(i)}</small> ${name}</summary><p>${body}</p>${link(request,[4,2,1,4,5,4,3][i])}</details>`).join('')}</div>
         </div>
       </section></div>
       <section class="ac-wrap ac-section"><small>03 / ${t('Transformation in der Praxis','Transformation in practice')}</small>
         <h2>${t('Ein Auftrag. Sechs Schritte. <em>Ein besserer Ablauf.</em>','One order. Six steps. <em>A better workflow.</em>')}</h2>
         <div class="ac-phases">${cycle.map(([name],i)=>`<button data-phase="${i}"><small>${num(i)}</small>${name}</button>`).join('')}</div>
         <div id="ac-phase" aria-live="polite"></div>
-        <div class="ac-check"><h3>${t('Wo steht Ihre Organisation?','Where does your organisation stand?')}</h3><a class="ac-btn" href="${check}">${t('Selbstcheck starten','Start self-assessment')} <span>↗</span></a></div>
+        <div class="ac-check"><div><h3>${t('Wo stehen Sie heute?','Where are you today?')}</h3><p>${t('Für Sie, Ihr Team oder Ihre Organisation.','For you, your team or your organisation.')}</p></div><a class="ac-btn" href="${check}">${t('Selbstcheck starten','Start self-assessment')} <span>↗</span></a></div>
       </section>
       <div class="ac-tint"><section id="people" class="ac-wrap ac-section">
         <small>04 / ${t('Ihre Ansprechpartner','Your contacts')}</small>
@@ -74,8 +74,19 @@ export function academyHome(root,{api}){
           <label>${t('Organisation (optional)','Organisation (optional)')}<input name="company" autocomplete="organization" maxlength="140"></label>
           <label>${t('Ihr Vorhaben (optional)','Your plans (optional)')}<textarea name="message" rows="3" maxlength="2000"></textarea></label>
           <label class="ac-consent"><input type="checkbox" required name="consent"><span>${t('Die intelligence GmbH darf meine Angaben zur Bearbeitung meiner Anfrage nutzen und mich per E-Mail kontaktieren.','intelligence GmbH may use my details to process my enquiry and contact me by email.')} <a href="${privacy}" target="_blank" rel="noopener">${t('Datenschutz','Privacy')}</a></span></label>
-          <button class="ac-btn">${t('Anfrage senden','Send enquiry')} ↗</button><div role="status"></div>
+          <button class="ac-btn">${t('Anfrage senden','Send enquiry')} ↗</button><div role="alert"></div>
         </form>
+        <div class="ac-receipt" hidden>
+          <svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
+            <circle cx="48" cy="48" r="46" stroke="currentColor" opacity=".14"/>
+            <circle cx="48" cy="48" r="38" stroke="currentColor" opacity=".28"/>
+            <circle cx="48" cy="48" r="30" fill="currentColor"/>
+            <path d="m35 48 9 9 18-19" pathLength="1" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <h2 tabindex="-1">${t('Vielen Dank.','Thank you.')}<br><em>${t('Ihre Anfrage ist eingegangen.','We’ve received your enquiry.')}</em></h2>
+          <p>${t('Wir melden uns persönlich per E-Mail bei Ihnen.','We’ll get back to you personally by email.')}</p>
+          <button type="button" class="ac-link" data-new-enquiry>${t('Weitere Anfrage stellen','Send another enquiry')} <span>↗</span></button>
+        </div>
       </section>
     </main>
     <footer class="ac-wrap"><div>ECTRO Academy · ${t('Eine Marke der intelligence GmbH und BRUYSTEN PARTNERS','A brand of intelligence GmbH and BRUYSTEN PARTNERS')}<br>${t('Anbieter und Betreiber','Provider and operator')} · intelligence GmbH</div><a href="${privacy}#imprint">${t('Impressum','Legal notice')}</a><a href="${privacy}">${t('Datenschutz','Privacy')}</a><a href="/admin/">Admin ↗</a></footer>
@@ -129,7 +140,7 @@ export function academyHome(root,{api}){
   }
   function select(index){
     root.querySelectorAll('.ac-tabs button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
-    $('#ac-programmes').innerHTML=paths[index][2].map((offer,i)=>`<details name="programme" ${i?'':'open'}><summary>${offer[0]}</summary><small>${offer[1]}</small><p>${offer[2]}</p>${link(t('Format anfragen','Enquire'),offers.indexOf(offer))}</details>`).join('');
+    $('#ac-programmes').innerHTML=paths[index][2].map((offer,i)=>`<details name="programme" ${index && !i?'open':''}><summary><span>${offer[3]?`<small>${offer[3]}</small>`:''}${offer[0]}</span></summary><small>${offer[1]}</small><p>${offer[2]}</p>${link(t('Format anfragen','Enquire'),offers.indexOf(offer))}</details>`).join('');
   }
   function phase(i){
     const [,title,desc]=cycle[i];
@@ -144,21 +155,34 @@ export function academyHome(root,{api}){
     if('path' in d)select(+d.path);
     if('phase' in d)phase(+d.phase);
     if('print' in d)window.print();
-    if('request' in d){
+    if('request' in d || 'newEnquiry' in d){
+      $('#contact').classList.remove('received');
+      $('.ac-receipt').hidden=true;
+      form.hidden=false;
       const choice=$('.ac-enquiry select');
-      if(choice)choice.selectedIndex=d.request===''?0:Number(d.request)+1;
+      if(choice)choice.selectedIndex=d.request?Number(d.request)+1:0;
       $('#contact').scrollIntoView();choice?.focus({preventScroll:true});
     }
   });
   const form=$('.ac-enquiry');
   form.onsubmit=async e=>{
-    e.preventDefault();const button=form.querySelector('button');button.disabled=true;
+    e.preventDefault();const button=form.querySelector('button');
+    if(button.disabled || form.hidden)return;
+    const label=button.textContent;
+    button.disabled=true;
+    button.textContent=t('Wird gesendet …','Sending …');
+    form.querySelector('[role=alert]').textContent='';
     try{
       await api('academy.contact',{...Object.fromEntries(new FormData(form)),lang,consent:form.elements.consent.checked});
       form.reset();
-      form.querySelector('[role=status]').textContent=t('Vielen Dank. Ihre Anfrage ist eingegangen.','Thank you. We received your enquiry.');
-    }catch(error){form.querySelector('[role=status]').textContent=en?'Could not submit. Please try again or email us.':error.message;}
-    finally{button.disabled=false;}
+      form.hidden=true;
+      $('#contact').classList.add('received');
+      const receipt=$('.ac-receipt');
+      receipt.hidden=false;
+      receipt.querySelector('h2').focus({preventScroll:true});
+      receipt.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    }catch(error){form.querySelector('[role=alert]').textContent=en?'Could not submit. Please try again or email us.':error.message;}
+    finally{button.disabled=false;button.textContent=label;}
   };
   const interest=new URLSearchParams(location.search).get('interest');
   if(interest && [...form.elements.interest.options].some(o=>o.value===interest))form.elements.interest.value=interest;

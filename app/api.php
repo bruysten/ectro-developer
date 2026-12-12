@@ -67,7 +67,9 @@ try {
         $valid = password_verify($pass, $u['password'] ?? '$2y$10$123456789012345678901uKnUnQFK8mrwZZS/d83FbDXstEOkaLT/y');
         if (!$valid || !$u || !$u['active'] || ($u['role']==='admin') !== $admin) fail(401,'E-Mail oder Passwort stimmen nicht mit diesem Zugang überein.');
         requireLearningAccess($u);
+        $pendingTeamCheck = !$admin && ($data['resume_team_check']??false)===true ? ($_SESSION['team_check_pending']??null) : null;
         session_regenerate_id(true); $_SESSION=['uid'=>$u['id'],'auth_version'=>(int)$u['auth_version'],'created'=>time(),'last_seen'=>time(),'csrf'=>bin2hex(random_bytes(32))];
+        if ($pendingTeamCheck && $pendingTeamCheck['until']>time()) $_SESSION['team_check_pending']=$pendingTeamCheck;
         query('UPDATE users SET last_login=? WHERE id=?',[now(),$u['id']]); audit($u['id'],'login');
         jsonOut(['user'=>safeUser($u,true),'csrf'=>$_SESSION['csrf'],'features'=>features($u)]);
     }

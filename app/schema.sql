@@ -124,3 +124,34 @@ CREATE TABLE IF NOT EXISTS academy_leads (
  notification TEXT NOT NULL DEFAULT 'pending'
 );
 CREATE INDEX IF NOT EXISTS academy_leads_created ON academy_leads(created_at DESC,id);
+
+CREATE TABLE IF NOT EXISTS team_check_rounds (
+ id TEXT PRIMARY KEY,
+ group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+ owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ title TEXT NOT NULL,
+ language TEXT NOT NULL CHECK(language IN ('de','en')),
+ state TEXT NOT NULL DEFAULT 'open' CHECK(state IN ('open','closed','published')),
+ created_at TEXT NOT NULL,
+ closed_at TEXT,
+ published_at TEXT,
+ tally TEXT,
+ result TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS team_check_group_open ON team_check_rounds(group_id) WHERE state='open';
+CREATE INDEX IF NOT EXISTS team_check_owner ON team_check_rounds(owner_id,created_at);
+CREATE TABLE IF NOT EXISTS team_check_invitations (
+ round_id TEXT NOT NULL REFERENCES team_check_rounds(id) ON DELETE CASCADE,
+ user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ address_hash TEXT NOT NULL,
+ token_hash TEXT UNIQUE,
+ expires_at INTEGER,
+ accepted INTEGER NOT NULL DEFAULT 0 CHECK(accepted IN (0,1)),
+ used INTEGER NOT NULL DEFAULT 0 CHECK(used IN (0,1)),
+ mail_state TEXT NOT NULL DEFAULT 'queued' CHECK(mail_state IN ('queued','sending','sent','failed','uncertain','unavailable')),
+ mail_attempt TEXT,
+ mail_updated INTEGER,
+ PRIMARY KEY(round_id,user_id)
+);
+CREATE INDEX IF NOT EXISTS team_check_invited_user ON team_check_invitations(user_id,round_id);
+CREATE INDEX IF NOT EXISTS team_check_mail_queue ON team_check_invitations(round_id,mail_state,user_id);
