@@ -20,7 +20,7 @@ try {
     keyBytes(); sessionStart();
     $action = $_GET['action'] ?? 'bootstrap';
     $method = $_SERVER['REQUEST_METHOD'];
-    $readActions = ['admin.leads','lab.project.settings','lab.governance.context','lab.governance.overlay','lab.landscape.journeys','lab.projectplan.context','materials','admin.materials','canvas.list','canvas.get','lab.object','lab.projects','lab.info','ai.connections','admin.labs','admin.readiness','admin.readiness.directory','admin.readiness.detail','bootstrap','dashboard','projects','templates','files','file','chat','db.info','db.tables','db.overview','db.rows','admin.overview','admin.users','admin.groups','admin.templates','admin.template','admin.chat','training.info','training.table','teacher.participants','uploads.info','admin.mail','admin.mail.templates','profile','team','team.profile','converter.config','php.mode'];
+    $readActions = ['admin.crm','admin.leads','lab.project.settings','lab.governance.context','lab.governance.overlay','lab.landscape.journeys','lab.projectplan.context','materials','admin.materials','canvas.list','canvas.get','lab.object','lab.projects','lab.info','ai.connections','admin.labs','admin.readiness','admin.readiness.directory','admin.readiness.detail','bootstrap','dashboard','projects','templates','files','file','chat','db.info','db.tables','db.overview','db.rows','admin.overview','admin.users','admin.groups','admin.templates','admin.template','admin.chat','training.info','training.table','teacher.participants','uploads.info','admin.mail','admin.mail.templates','profile','team','team.profile','converter.config','php.mode'];
     if ($method !== 'GET' && $method !== 'POST') fail(405, 'Methode nicht erlaubt.');
     if (!in_array($action, $readActions, true) && $method !== 'POST') fail(405, 'Diese Aktion benötigt POST.');
     if (in_array($action, $readActions, true) && $method !== 'GET') fail(405, 'Diese Aktion benötigt GET.');
@@ -84,7 +84,9 @@ try {
     if ($action === 'admin.crm.delivery.save') jsonOut(academyCrmDeliverySave($u, $data));
     if ($action === 'admin.crm.delivery.test') jsonOut(academyCrmDeliveryTest($u));
     if ($action === 'admin.crm.delivery.retire') jsonOut(academyCrmRetireLegacy($u));
-    if ($action === 'admin.leads') jsonOut(academyLeadList($data)+['crmDelivery'=>academyCrmDeliveryStatus(),'mailEnabled'=>(bool)mailConfig()['enabled']]);
+    if ($action === 'admin.crm') jsonOut(academyCrmStatus()+['delivery'=>academyCrmDeliveryStatus()]);
+    if ($action === 'admin.crm.change') jsonOut(changeAcademyCrm($u,$data));
+    if ($action === 'admin.leads') jsonOut(academyLeadList($data)+['crmConfigured'=>academyCrmDeliveryStatus()['configured'],'mailEnabled'=>(bool)mailConfig()['enabled']]);
     if ($action === 'admin.leads.update') jsonOut(manageAcademyLead($u,$data));
     if($action==='materials'||str_starts_with($action,'admin.material'))materialsDispatch($u,$action,$data);
     if((str_starts_with($action,'db.')||str_starts_with($action,'training.'))&&!empty($data['participant'])){$target=textField($data,'participant',32);$gid=textField($data,'group',32);if(!workspaceManagement($u))teacherTarget($u,$target,$gid);$student=one('SELECT * FROM users WHERE id=? AND active=1',[$target]);if(!$student)fail(404,'Teilnehmer nicht gefunden.');$GLOBALS['academyDbUser']=$student;if(in_array($action,['db.connect','db.disconnect'],true)&&$target!==$u['id'])fail(403,'Persönliche Verbindungen verwaltet der Teilnehmer selbst.');}

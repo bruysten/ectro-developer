@@ -2,7 +2,7 @@ const time = new Intl.DateTimeFormat('de-DE', {dateStyle: 'medium', timeStyle: '
 const date = value => value ? time.format(new Date(value)) : '—';
 const smallButton = 'es-btn es-btn--sm es-btn--secondary';
 
-export function renderAcademyCrmDelivery(root, {api, esc, confirm}, initial) {
+export function renderAcademyCrmDelivery(root, {api, esc, confirm, onRetire}, initial) {
   const title = 'CRM-Lead-Quelle';
 
   function draw(state, message = '') {
@@ -49,6 +49,7 @@ export function renderAcademyCrmDelivery(root, {api, esc, confirm}, initial) {
         const updated = await api('admin.crm.delivery.' + action, data);
         if (!card.isConnected) return;
         draw(updated, success);
+        if (action === 'retire') onRetire?.();
         root.querySelector('summary').focus();
       } catch (error) {
         feedback.textContent = error.message;
