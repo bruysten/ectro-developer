@@ -2,9 +2,13 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/bootstrap.php';
+require_once __DIR__.'/academy-crm-delivery.php';
 
 // A revoked key is a persistent override. Removing it would reactivate a legacy server secret.
 function academyCrmConnection(): array {
+    if (!empty(academyCrmDeliverySettings()['legacyRetired'])) {
+        return ['source'=>'retired', 'version'=>'retired', 'key'=>'', 'changedAt'=>null];
+    }
     $row = one("SELECT value FROM settings WHERE key='academy_crm'");
     if (!$row) {
         $key = (string)(getenv('ACADEMY_CRM_SECRET') ?: (config()['academy_crm_secret'] ?? ''));
@@ -43,6 +47,7 @@ function changeAcademyCrm(array $admin, array $data): array {
     if (($admin['role'] ?? '') !== 'admin') fail(403, 'Kein Zugriff.');
     return transaction(function () use ($admin, $data) {
         $connection = academyCrmConnection();
+        if ($connection['source'] === 'retired') fail(409, 'Der frühere CRM-Abruf ist abgeschaltet.');
         if (($data['version'] ?? null) !== $connection['version']) {
             fail(409, 'Die CRM-Einstellungen haben sich geändert. Bitte die Seite neu laden.');
         }

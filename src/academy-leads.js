@@ -83,7 +83,7 @@ export async function mountAcademyLeads(root, {api, get, esc, confirm, toast}) {
 
   function draw(data) {
     config.innerHTML = `
-      <div><span><a href="#crm">CRM-Lesezugriff ↗</a></span><strong>${data.crmConfigured ? 'Konfiguriert' : 'Nicht konfiguriert'}</strong></div>
+      <div><span><a href="#crm">CRM-Lead-Quelle ↗</a></span><strong>${data.crmConfigured ? 'Konfiguriert' : 'Nicht konfiguriert'}</strong></div>
       <div><span><a href="#mail">E-Mail-Benachrichtigungen ↗</a></span><strong>${data.mailEnabled ? 'Aktiviert' : 'Deaktiviert'}</strong></div>`;
     resultStatus.textContent = data.total === 1 ? '1 Anfrage' : `${data.total} Anfragen`;
     if (!data.items.length) {

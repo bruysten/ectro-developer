@@ -125,6 +125,31 @@ CREATE TABLE IF NOT EXISTS academy_leads (
 );
 CREATE INDEX IF NOT EXISTS academy_leads_created ON academy_leads(created_at DESC,id);
 
+CREATE TABLE IF NOT EXISTS academy_crm_outbox (
+ lead_id TEXT PRIMARY KEY, version INTEGER NOT NULL, revoked INTEGER NOT NULL,
+ delivered INTEGER NOT NULL DEFAULT 0, attempts INTEGER NOT NULL DEFAULT 0,
+ retry_at INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS academy_crm_outbox_due ON academy_crm_outbox(revoked DESC, retry_at, lead_id)
+ WHERE delivered < version;
+
+CREATE TRIGGER IF NOT EXISTS academy_crm_queue_insert AFTER INSERT ON academy_leads BEGIN
+ INSERT INTO academy_crm_outbox(lead_id,version,revoked)
+ VALUES(NEW.id,NEW.version,NEW.status='withdrawn') ON CONFLICT(lead_id) DO NOTHING;
+END;
+CREATE TRIGGER IF NOT EXISTS academy_crm_queue_status AFTER UPDATE OF status ON academy_leads
+ WHEN OLD.status <> NEW.status BEGIN
+ INSERT INTO academy_crm_outbox(lead_id,version,revoked)
+ VALUES(NEW.id,NEW.version,NEW.status='withdrawn')
+ ON CONFLICT(lead_id) DO UPDATE SET
+ version=excluded.version,revoked=excluded.revoked,attempts=0,retry_at=0;
+END;
+CREATE TRIGGER IF NOT EXISTS academy_crm_queue_delete AFTER DELETE ON academy_leads BEGIN
+ INSERT INTO academy_crm_outbox(lead_id,version,revoked) VALUES(OLD.id,OLD.version+1,1)
+ ON CONFLICT(lead_id) DO UPDATE SET
+ version=excluded.version,revoked=1,attempts=0,retry_at=0;
+END;
+
 CREATE TABLE IF NOT EXISTS team_check_rounds (
  id TEXT PRIMARY KEY,
  group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,

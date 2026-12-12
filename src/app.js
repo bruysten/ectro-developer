@@ -1,5 +1,6 @@
 import {guardField,formProof} from '../public/assets/academy/form-guard.js';
 import {mountCrm} from './academy-crm.js';
+import {renderAcademyCrmDelivery} from './academy-crm-delivery.js';
 import {academyHome} from './academy-home.js';
 import {mountAcademyLeads} from './academy-leads.js';
 import {watchTableOverflow} from './table-overflow.js';
@@ -878,9 +879,18 @@ await boot();
 const MAIL_STATUSES={pending:'Vorbereitet',sending:'Wird gesendet',sent:'Von Mailjet angenommen',failed:'Abgelehnt',uncertain:'Status unklar',expired:'Abgelaufen',cancelled:'Zugang geändert'};
 async function adminCrm(version){
   const state=await api('admin.crm');
-  const head=pageHead('10','CRM<span class="accent">.</span>','Das CRM ruft freigegebene Anfragen aus der Academy ab.');
-  if(!render(`<div class="content">${head}<div class="crm-integration"></div></div>`,version))return;
-  disposeCrm=mountCrm($('.crm-integration'),state,{api,button,icon,confirm});
+  const head=pageHead('10','CRM<span class="accent">.</span>','Anfragen an den CRM-Lead-Eingang übertragen.');
+  if(!render(`<div class="content">${head}<div class="crm-delivery-config"></div><div class="crm-integration"></div></div>`,version))return;
+  const legacy=$('.crm-integration');
+  const hideLegacy=()=>{
+    disposeCrm?.();
+    disposeCrm=null;
+    legacy.replaceChildren();
+    legacy.hidden=true;
+  };
+  if(state.source!=='retired') disposeCrm=mountCrm(legacy,state,{api,button,icon,confirm});
+  else hideLegacy();
+  renderAcademyCrmDelivery($('.crm-delivery-config'),{api,esc,confirm,onRetire:hideLegacy},state.delivery);
 }
 function mailPageHead(view,cta=''){
   return pageHead('10','Mail<span class="accent">.</span>','Verbindung, Vorlagen und Versand im Überblick.',cta)+`<nav class="mail-subnav" aria-label="Mail-Bereiche"><a href="#mail?view=delivery" ${view==='delivery'?'aria-current="page"':''}>${icon('outgoing_mail')}<span>Verbindung & Versand</span></a><a href="#mail?view=templates" ${view==='templates'?'aria-current="page"':''}>${icon('drafts')}<span>Vorlagen</span></a></nav>`;

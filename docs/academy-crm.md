@@ -1,20 +1,31 @@
-# Academy leads in CRM
+# Academy-Anfragen im CRM
 
-The CRM reads eligible Academy enquiries from `https://ectro-academy.de/api/academy-leads.php` through signed HTTPS requests. The Academy remains responsible for its records and their statuses. Withdrawn or deleted records leave the feed on the next refresh. The key permits read access to the feed, including contact details. Keep it out of tickets, chat, source control and logs.
+Die Academy sendet Kontaktanfragen und bestätigte Anfragen aus dem Selbstcheck an die allgemeine Schnittstelle des CRM-Lead-Eingangs. Die Academy-ID bleibt die externe ID im CRM. Neue Anfragen, der Quellenstatus sowie Widerrufe und Löschungen werden über dieselbe Quelle übertragen. Interne Academy-Notizen und Benachrichtigungsdaten bleiben in der Academy.
 
-## Connect the Academy
+## Standardverbindung einrichten
 
-1. Open **Academy → Admin → Integrationen → CRM** (`/admin/#crm`). Choose **Secret erstellen** and copy the new secret. This is the only time the Academy returns it. The page hides the value after five minutes, on dismissal or when leaving the page. Copying places it on the system clipboard.
-2. As Root in the main CRM workspace, open **Admin → System → Integrations → Lead sources → ECTRO Academy**. Select the intended **intelligence GmbH** record. Paste the secret and save.
-3. Start **Verbindung testen** in the Academy, then **Test connection** in the CRM. The CRM makes the request. The Academy waits up to two minutes for a new successful signed read, including reads with zero matching leads. A valid inbox refresh also counts. The timestamp records successful processing on the Academy server. Check the CRM test result for receipt.
-4. Enable the source in the CRM. Check **Relationships → Lead inbox** with intelligence GmbH in scope. Use accounts with the relevant company and stakeholder permissions. Check outbound HTTPS, synchronized server clocks and the public endpoint if no request arrives.
+1. Im CRM als Root **System → Integrations → Lead sources → Add API source** öffnen. **ECTRO Academy** als Namen und **intelligence GmbH** als empfangende Firma wählen. Einen Quelltoken erzeugen und vor dem Speichern kopieren. Für den Umstieg eines bestehenden Lead-Eingangs **Staging (hidden from inbox)** wählen. Bei einer Neuinstallation ohne bisherigen CRM-Eingang kann die Quelle direkt aktiviert werden.
+2. In der Academy **Administration → Integrationen → CRM → CRM-Lead-Quelle** öffnen. Die URL aus der CRM-Quellenkarte und den Quelltoken eintragen, speichern und **Verbindung testen** wählen. Die Academy akzeptiert dafür die kanonische HTTPS-Adresse des CRM unter `crm.bruystenpartners.com`. Der Test bestätigt Token und empfangende Firma. Der Token wird in der Academy verschlüsselt gespeichert und bei einem Wechsel auf derselben Quelle ersetzt.
+3. Auf dem Academy-Server PHP cURL bereitstellen und `php scripts/sync-crm-leads.php` dauerhaft im Minutenintervall aus dem aktiven Release starten. In der Hetzner-Struktur ist das Arbeitsverzeichnis `<Academy-Basispfad>/current`. Für den Cronjob kann die reguläre Ausgabe nach `/dev/null` umgeleitet werden. Der Worker verarbeitet offene Zustellungen und wiederholt fehlgeschlagene Versuche. Neue Anfragen, Statusänderungen und Widerrufe lösen zusätzlich einen direkten Zustellversuch aus.
 
-## Key lifecycle
+Die CRM-Quellenkarte enthält ein eigenes Token für genau diese Quelle. Der frühere Academy-Schlüssel dient ausschließlich der Übergangsphase des bisherigen signierten Abrufs.
 
-Only Academy administrators can create, rotate or revoke the shared secret. The Academy generates 32 random bytes, encodes them as 64 hexadecimal characters and encrypts the stored value with the application key. Protect the application key and retain it across releases. Audit events record the actor and action without key material. Existing `ACADEMY_CRM_SECRET` environment values and the private `academy_crm_secret` setting in `config.local.php` continue working until the first administrative change.
+## Bestehenden Abruf umstellen
 
-**Secret erneuern** replaces the old key immediately. Update the CRM and repeat the two-sided test. Use this action if a secret was lost. **Zugriff widerrufen** removes the managed credential and blocks fallback to an old server key. A subsequent **Secret erstellen** establishes a new credential. Revocation does not delete enquiries. No database migration or Mailjet changes are required.
+Zuerst die CRM-Version mit Staging und dem Übernahmewerkzeug bereitstellen, dann diese Academy-Version. Der bisherige Abruf bleibt bis zur Übernahme sichtbar. Die API-Quelle muss mit **Staging** eingerichtet werden, damit die beiden Feeds während des Bestandsabgleichs nicht doppelt erscheinen.
 
-## Verification
+1. Nach dem Verbindungstest die Warteschlange auf dem Academy-Server abarbeiten. Bei größeren Beständen kann `php scripts/sync-crm-leads.php --limit=100` wiederholt ausgeführt werden. Die Warteschlange enthält auch frühere Widerrufe und bekannte Löschungen aus dem Academy-Protokoll. Wenn sie leer ist, `php scripts/sync-crm-leads.php --manifest` ausführen. Die Ausgabe enthält die Quellen-ID, eine Prüfsumme und Anzahlen. Sie enthält keine Kontaktdaten.
+2. Auf dem **CRM-Server** aus dem CRM-Anwendungsverzeichnis die Vorschau ausführen, mit der Quellen-ID und der Prüfsumme aus der Ausgabe der Academy.
 
-Run `php tests/academy-crm.php` for signed reads, replay protection, lead projection, consent, key storage, rotation and revocation. Test both applications with synthetic data before production use. Verify that withdrawing an enquiry removes it on refresh and that a self-assessment only creates a lead after confirmed contact consent.
+   ```sh
+   php admin/tools/academy-lead-cutover.php --source=QUELLEN_ID --digest=PRUEFSUMME
+   ```
+
+3. Wenn der Abgleich erfolgreich ist, denselben Aufruf mit `--apply` ausführen. Der Wechsel veröffentlicht die API-Quelle und entfernt gleichzeitig den bisherigen Abruf aus dem CRM-Eingang. CRM-Status und Zuordnungen gehen mit. Gibt es zwischenzeitlich neue Daten, kann die Prüfung einen neueren Stand verlangen. Dann den Abgleich erneut durchführen.
+4. Im CRM die neue Quelle und ihre Anfragen prüfen. In der Academy **Alten Abruf abschalten** wählen. Die Academy prüft zuvor erneut, dass die neue Quelle im CRM aktiv und der Bestand zugestellt ist.
+
+Bei einer Störung vor dem Wechsel bleibt der alte Abruf im Einsatz. Nach dem Wechsel werden fehlgeschlagene Zustellungen und Widerrufe in der Academy weitergeführt. Ein Widerruf entfernt die Anfragedaten im CRM und sperrt dieselbe externe ID für spätere Wiederholungen.
+
+## Prüfen
+
+`php tests/academy-crm-delivery.php` prüft den Bestandsabgleich, die feste Firmenzuordnung, verschlüsselte Zugangsdaten, Warteschlange, Wiederholung, parallele Änderungen, Widerrufe und die Stilllegung. `php tests/academy-crm.php` prüft zusätzlich den signierten Übergangsabruf und die Einwilligung im Selbstcheck. Diese Prüfungen nutzen temporäre Daten und gemockte Zustellungen.

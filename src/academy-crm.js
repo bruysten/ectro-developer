@@ -38,7 +38,7 @@ export function mountCrm(root, initial, {api, button, icon, confirm}) {
     root.innerHTML = `
       <section class="panel crm-card" aria-labelledby="crm-title">
         <div class="crm-heading">
-          <h2 id="crm-title">ECTRO CRM</h2>
+          <h2 id="crm-title">Signierter Abruf während der Umstellung</h2>
           <span class="crm-state" data-verified="${!!state.lastRead}">${icon(state.lastRead?'check_circle':state.configured?'schedule':'link_off')}${label}</span>
         </div>
         <dl class="crm-facts">
@@ -61,7 +61,7 @@ export function mountCrm(root, initial, {api, button, icon, confirm}) {
         <p data-feedback role="status" aria-live="polite"></p>
       </section>
       <section class="panel crm-guide">
-        <h2>Im CRM einrichten</h2>
+        <h2>Bestehenden Abruf prüfen</h2>
         <ol>
           <li>Im Hauptmandanten <strong>Admin → System → Integrations → Lead sources → ECTRO Academy</strong> öffnen.</li>
           <li><strong>intelligence GmbH</strong> auswählen, das Secret einfügen und speichern.</li>
@@ -114,6 +114,7 @@ export function mountCrm(root, initial, {api, button, icon, confirm}) {
   function refreshStatus(update){
     if(update.version!==state.version){
       state=update;
+      if (state.source==='retired') { dispose(); root.replaceChildren(); return false; }
       draw();
       message('Der Zugang wurde zwischenzeitlich geändert. Bitte erneut prüfen.',true);
       return false;
