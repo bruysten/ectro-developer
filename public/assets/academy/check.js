@@ -1,3 +1,5 @@
+import {guardField,formProof} from './form-guard.js';
+
 const { lang: defaultLang, csrf, delivery, catalogues, example, scope, group, scenarios } = JSON.parse(document.querySelector('#check-data').textContent);
 const main = document.querySelector('#main');
 const responses = ['yes', 'partial', 'no', 'unknown'];
@@ -377,7 +379,8 @@ function finish(t) {
 function requestError(t) {
   if (!errorCode) return '';
   if (group && [401,403,409].includes(errorCode)) return `<p class="form-error" role="alert">${tr('Diese Runde oder Sitzung ist nicht mehr verfügbar.','This round or session is no longer available.')} <a href="/teamcheck/?lang=${lang}">Team Lab ↗</a></p>`;
-  const message = errorCode === 429 ? t.limited : errorCode === 403 ? t.sessionExpired
+  const message = errorCode === 409 ? tr('Bitte versuchen Sie es erneut.','Please try again.') :
+    errorCode === 429 ? t.limited : errorCode === 403 ? t.sessionExpired
     : errorCode === 422 ? (view === 'confirm' ? t.expired : t.invalid) : t.unavailable;
   return `<p class="form-error" role="alert">${message}</p>`;
 }
@@ -453,6 +456,7 @@ function render(focus = false) {
     case 'confirmed': main.innerHTML = done(t); break;
     default: main.innerHTML = intro(t);
   }
+  if (!group) main.querySelectorAll('#question-form, #finish-form, #confirm-form').forEach(guardField);
   if (focus) {
     window.scrollTo(0, 0);
     main.querySelector('h1').focus({ preventScroll: true });
@@ -596,6 +600,10 @@ async function submit(data, form) {
   form.setAttribute('aria-busy', 'true');
   submitButton.textContent = language[lang].sending;
   try {
+    if (!group) {
+      const purpose = data.confirm ? 'readiness.confirm' : data.preview ? 'readiness.preview' : 'readiness.report';
+      data = {...data, website_url:form.elements.website_url.value, proof:await formProof(purpose,csrf)};
+    }
     const response = await fetch(group ? location.pathname+location.search : '/readiness/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
@@ -633,8 +641,8 @@ async function submit(data, form) {
       consent = contact = shareResult = false;
       show('sent');
     }
-  } catch {
-    errorCode = 503;
+  } catch (error) {
+    errorCode = error.status || 503;
     render();
     main.querySelector('button[type="submit"]')?.focus();
   } finally {

@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/bootstrap.php';
 require_once __DIR__.'/mail.php';
 require_once __DIR__.'/academy-crm.php';
+require_once __DIR__.'/form-protection.php';
 
 const ACADEMY_CONTACT='hello@intelligence-gmbh.com';
 const LEAD_STATES=['new','working','contacted','won','closed','withdrawn'];
@@ -21,6 +22,7 @@ function saveAcademyLead(array $data, string $source, array $mail, ?callable $tr
     if (!$direct && $message!=='') $consent='readiness-result-v1';
     if ($direct && ($data['consent']??null)!==true) fail(422,'Bitte bestätigen Sie die Kontaktanfrage.');
     if (preg_match('/[\r\n]/',$name.$company.$interest)) fail(422,'Ungültige Eingabe.');
+    if ($direct) limitContactSubmissions($email, $name, $company, $interest, $message);
     query('INSERT INTO academy_leads(id,source,email,name,company,interest,lang,message,created_at,requested_at,consent) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
         [$id,$source,$email,$name,$company,$interest,$lang,$message,now(),$requested,$consent]);
     $state='disabled';
