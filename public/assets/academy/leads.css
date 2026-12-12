@@ -191,3 +191,15 @@
 
 #mailjet-form .mail-enabled{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer}
 #mailjet-form .mail-enabled strong{color:var(--accent)}
+
+.academy-crm-delivery { margin-block-end: 14px; }
+.academy-crm-delivery summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; cursor: pointer; }
+.academy-crm-delivery summary span { color: var(--text-muted); }
+.academy-crm-delivery p { margin-block: .75rem; }
+.academy-crm-delivery p:empty { display: none; }
+.academy-crm-delivery__form,
+.academy-crm-delivery__status { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.academy-crm-delivery__form .field { min-width: 0; }
+.academy-crm-delivery__status dt { color: var(--text-muted); }
+.academy-crm-delivery__status dd { margin-inline-start: 0; }
+.academy-crm-delivery__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }

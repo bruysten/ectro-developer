@@ -2,11 +2,12 @@
 declare(strict_types=1);
 require_once __DIR__.'/bootstrap.php';
 require_once __DIR__.'/mail.php';
+require_once __DIR__.'/academy-crm-delivery.php';
 
 const ACADEMY_CONTACT='hello@intelligence-gmbh.com';
 const LEAD_STATES=['new','working','contacted','won','closed','withdrawn'];
 
-function saveAcademyLead(array $data, string $source, array $mail, ?callable $transport=null): void {
+function saveAcademyLead(array $data, string $source, array $mail, ?callable $transport=null, ?callable $crmTransport=null): void {
     $id=id();
     $direct=$source==='contact';
     $email=emailField($data);
@@ -30,6 +31,7 @@ function saveAcademyLead(array $data, string $source, array $mail, ?callable $tr
             'Subject'=>'ECTRO Academy · Neue Anfrage','TextPart'=>$text,'TrackOpens'=>'disabled','TrackClicks'=>'disabled'],false,$transport)['status'];
     }
     query('UPDATE academy_leads SET notification=? WHERE id=?',[$state,$id]);
+    academyCrmTryLeadDelivery($id, $crmTransport);
 }
 
 function academyLeadList(array $data,bool $crm=false):array {
@@ -49,7 +51,7 @@ function academyLeadList(array $data,bool $crm=false):array {
         'items'=>all("SELECT $columns FROM academy_leads WHERE $where ORDER BY created_at DESC,id LIMIT 25 OFFSET ".(($page-1)*25),$params)];
 }
 
-function manageAcademyLead(array $admin,array $data):array {
+function manageAcademyLead(array $admin,array $data, ?callable $crmTransport=null):array {
     if (($admin['role']??'')!=='admin') fail(403,'Kein Zugriff.');
     $id=textField($data,'id',32);
     $version=$data['version']??0;
@@ -57,16 +59,19 @@ function manageAcademyLead(array $admin,array $data):array {
     $status=$data['status']??'';
     $notes=textField($data,'notes',3000,false);
     if (!is_int($version)||(!$delete&&!in_array($status,LEAD_STATES,true))) fail(422,'Ungültige Anfrage.');
-    return transaction(function()use($id,$version,$delete,$admin,$status,$notes){
+    $result = transaction(function()use($id,$version,$delete,$admin,$status,$notes){
         $stmt=$delete ? query('DELETE FROM academy_leads WHERE id=? AND version=?',[$id,$version])
             :query("UPDATE academy_leads SET status=?,notes=?,version=version+1 WHERE id=? AND version=? AND (status!='withdrawn' OR ?='withdrawn')",[$status,$notes,$id,$version,$status]);
         if(!$stmt->rowCount()) fail(409,'Eintrag geändert oder gelöscht. Bitte neu laden.');
         audit($admin['id'],$delete?'lead.deleted':'lead.updated',['id'=>$id,'status'=>$status]);
         return ['ok'=>true];
     });
+    academyCrmTryLeadDelivery($id, $crmTransport);
+    return $result;
 }
 
 function academyCrmKey():string {
+    if (!empty(academyCrmDeliverySettings()['legacyRetired'])) return '';
     return (string)(getenv('ACADEMY_CRM_SECRET') ?: (config()['academy_crm_secret']??''));
 }
 function verifyCrmRead(string $body,string $time,string $nonce,string $signature):void {

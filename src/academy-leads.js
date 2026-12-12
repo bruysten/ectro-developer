@@ -1,4 +1,5 @@
 import {ui} from './address.js';
+import {renderAcademyCrmDelivery} from './academy-crm-delivery.js';
 
 const statuses = {
   new: 'Neu',
@@ -49,6 +50,7 @@ export async function mountAcademyLeads(root, {api, get, esc, confirm, toast}) {
         <button type="button" class="${smallButton}" data-refresh>Aktualisieren</button>
       </header>
       <section data-list aria-label="Anfragen">
+        <div data-crm-delivery></div>
         <div class="academy-leads-config" data-config></div>
         <form class="panel academy-leads-filters" role="search" aria-label="Academy-Leads filtern">
           <label class="field"><span>Suche</span><input type="search" name="search" maxlength="120" placeholder="Name, E-Mail, Unternehmen oder Angebot"></label>
@@ -63,6 +65,7 @@ export async function mountAcademyLeads(root, {api, get, esc, confirm, toast}) {
 
   const list = root.querySelector('[data-list]');
   const config = root.querySelector('[data-config]');
+  const crmDelivery = root.querySelector('[data-crm-delivery]');
   const filters = list.querySelector('form');
   const results = root.querySelector('[data-results]');
   const resultStatus = root.querySelector('[data-result-status]');
@@ -82,9 +85,10 @@ export async function mountAcademyLeads(root, {api, get, esc, confirm, toast}) {
   }
 
   function draw(data) {
-    config.innerHTML = `
-      <div><span>CRM-Lesezugriff</span><strong>${data.crmConfigured ? 'Konfiguriert' : 'Nicht konfiguriert'}</strong></div>
-      <div><span>E-Mail-Benachrichtigungen</span><strong>${data.mailEnabled ? 'Aktiviert' : 'Deaktiviert'}</strong></div>`;
+    if (!crmDelivery.querySelector('[name=token]')?.value && !crmDelivery.querySelector('form:focus-within')) {
+      renderAcademyCrmDelivery(crmDelivery, {api, esc, confirm}, data.crmDelivery);
+    }
+    config.innerHTML = `<div><span>E-Mail-Benachrichtigungen</span><strong>${data.mailEnabled ? 'Aktiviert' : 'Deaktiviert'}</strong></div>`;
     resultStatus.textContent = data.total === 1 ? '1 Anfrage' : `${data.total} Anfragen`;
     if (!data.items.length) {
       results.innerHTML = '<p class="notice">Für diese Auswahl liegen keine Anfragen vor.</p>';
