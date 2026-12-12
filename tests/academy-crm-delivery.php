@@ -101,7 +101,7 @@ sort($lines, SORT_STRING);
 check(academyCrmCutoverManifest() === ['source' => $source, 'digest' => hash('sha256', implode("\n", $lines)), 'active' => 1, 'withdrawn' => 2],
     'The manifest proves external IDs and source states without contact data');
 rejects(409, fn () => academyCrmRetireLegacy($admin, $network));
-check(strlen(academyCrmKey()) >= 32, 'The rollback route remains available while the new source is staged');
+check(strlen(academyCrmConnection()['key']) >= 32, 'The rollback route remains available while the new source is staged');
 
 saveAcademyLead(array_replace($contact, ['email' => 'new@fixture.test']), 'contact', $mail, null, $network);
 check(end($sent)['email'] === 'new@fixture.test', 'A new enquiry goes through the same endpoint');
@@ -134,5 +134,5 @@ academyCrmDeliverySave($admin, ['token' => $newToken] + $payload);
 check(academyCrmDeliveryRun()['waitingForTest'] === true, 'Rotating credentials keeps the queue and requires destination verification again');
 $live = fn () => [200, '{"ok":true,"sourceState":"enabled","receivingCompany":"intelligence GmbH"}'];
 academyCrmDeliveryTest($admin, $live);
-check(academyCrmRetireLegacy($admin, $live)['legacyRetired'] === true && academyCrmKey() === '', 'After CRM cutover the original URL can no longer read Academy leads');
+check(academyCrmRetireLegacy($admin, $live)['legacyRetired'] === true && academyCrmConnection()['key'] === '', 'After CRM cutover the original URL can no longer read Academy leads');
 echo "Academy CRM delivery: {$checks} checks passed.\n";

@@ -203,3 +203,36 @@
 .academy-crm-delivery__status dt { color: var(--text-muted); }
 .academy-crm-delivery__status dd { margin-inline-start: 0; }
 .academy-crm-delivery__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+
+.academy-leads-config a, .crm-guide a { color:var(--accent); text-underline-offset:3px; }
+.crm-integration { display:grid; gap:20px; grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr); align-items:start; }
+.crm-integration[hidden] { display:none; }
+.crm-integration .panel { padding:clamp(20px,2.4vw,36px); margin:0; min-width:0; overflow-wrap:anywhere; }
+.crm-heading,.crm-actions,.crm-state { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.crm-heading { justify-content:space-between; }
+.crm-integration h2,.crm-integration h3 { margin:0; }
+.crm-state { font-size:12px; font-weight:500; color:var(--text-muted); gap:6px; }
+.crm-state .icon { font-size:18px; }
+.crm-state[data-verified=true] { color:#147453; }
+.crm-facts { margin:24px 0; border-top:1px solid var(--border-subtle); }
+.crm-facts div { display:flex; gap:4px 16px; justify-content:space-between; flex-wrap:wrap; border-bottom:1px solid var(--border-subtle); padding:14px 0; font-size:14px; }
+.crm-facts dt { color:var(--text-muted); }
+.crm-facts dd { margin:0; font-weight:500; font-variant-numeric:tabular-nums; }
+.crm-integration p,.crm-guide ol,.crm-guide a { font-size:14px; line-height:1.6; }
+.crm-integration p { margin:12px 0 0; }
+.crm-integration p:empty { display:none; }
+.crm-guide ol { padding-left:20px; margin:18px 0 24px; }
+.crm-guide li { padding-left:5px; margin-bottom:14px; }
+.crm-guide li::marker { color:var(--accent); font-family:var(--font-mono); }
+.crm-actions { margin-top:20px; }
+.crm-actions [data-action=revoke] { background:transparent; border-color:transparent; color:var(--text-muted); }
+.crm-actions [data-action=revoke]:hover { color:var(--accent); text-decoration:underline; }
+.crm-once { padding:20px; background:var(--magenta-50); margin-bottom:20px; border-left:3px solid var(--accent); }
+.crm-once code { user-select:all; display:block; font:14px/1.6 var(--font-mono); overflow-wrap:anywhere; background:var(--surface-card); margin:14px 0; padding:12px; }
+.crm-integration [data-feedback]:not(:empty) { padding:14px 16px; background:var(--surface-sunken); margin-top:20px; }
+@media(max-width:1120px) { .crm-integration { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:560px) {
+  .crm-facts div { flex-direction:column; }
+  .crm-actions button { width:100%; justify-content:center; }
+  .crm-once { padding:14px; }
+}
