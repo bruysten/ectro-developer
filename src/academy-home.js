@@ -1,3 +1,4 @@
+import {guardField} from '../public/assets/academy/form-guard.js';
 import {ui} from './address.js';
 import {academyContent} from './academy-content.js';
 import {mountDispatchLab} from './academy-dispatch.js';
@@ -115,12 +116,13 @@ export function academyHome(root,{api}){
   };
   $('[data-action=password-forgot]').onclick=()=>recover(true);
   recovery.querySelector('.link').onclick=()=>{recover(false);email.focus();};
+  guardField(recovery);
   recovery.onsubmit=async e=>{
     e.preventDefault();
     const status=recovery.querySelector('[role=status]'),send=recovery.querySelector('[type=submit]');
     send.disabled=true;
     try{
-      await api('password.forgot',{email:recovery.elements.email.value});
+      await api('password.forgot',Object.fromEntries(new FormData(recovery)));
       status.textContent=t('Falls ein Zugang besteht, erhalten Sie einen Link per E-Mail.','If you have an account, you will receive a link by email.');
     }catch(error){status.textContent=en?'Unable to request a reset. Please try again later.':error.message;}
     finally{send.disabled=false;}
@@ -166,6 +168,7 @@ export function academyHome(root,{api}){
     }
   });
   const form=$('.ac-enquiry');
+  guardField(form);
   form.onsubmit=async e=>{
     e.preventDefault();const button=form.querySelector('button');
     if(button.disabled || form.hidden)return;
@@ -182,7 +185,12 @@ export function academyHome(root,{api}){
       receipt.hidden=false;
       receipt.querySelector('h2').focus({preventScroll:true});
       receipt.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-    }catch(error){form.querySelector('[role=alert]').textContent=en?'Could not submit. Please try again or email us.':error.message;}
+    }catch(error){
+      form.querySelector('[role=alert]').textContent=!en?error.message:
+        error.status===429?'Please wait a few minutes before submitting again.':
+        error.status===403?'Your session has expired. Reload the page and try again.':
+        'Could not submit. Please try again or email us.';
+    }
     finally{button.disabled=false;button.textContent=label;}
   };
   const interest=new URLSearchParams(location.search).get('interest');
