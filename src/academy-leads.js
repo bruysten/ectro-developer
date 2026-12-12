@@ -1,3 +1,5 @@
+import {ui} from './address.js';
+
 const statuses = {
   new: 'Neu',
   working: 'In Bearbeitung',
@@ -203,7 +205,7 @@ export async function mountAcademyLeads(root, {api, get, esc, confirm, toast}) {
     if (!selected) return true;
     const fields = detail.querySelector('form').elements;
     if (fields.status.value === selected.status && fields.notes.value === selected.notes) return true;
-    return confirm('Ungespeicherte Änderungen', 'Möchten Sie Ihre Änderungen an dieser Anfrage verwerfen?', 'Änderungen verwerfen');
+    return confirm('Ungespeicherte Änderungen', ui('Möchten Sie Ihre Änderungen an dieser Anfrage verwerfen?'), 'Änderungen verwerfen');
   }
 
   async function mutate(row, form, remove) {

@@ -1,11 +1,13 @@
+import {ui} from './address.js';
+
 export function academyContent(t){
   const paths=[
     [t('Ihre Kompetenzen','Your skills'),t('Bootcamps, Seminare & Masterclasses','Bootcamps, seminars & masterclasses'),[
       ['Executive AI Bootcamp',t('1 Tag · Geschäftsführung & Vorstand','1 day · Executives and board members'),t('Sie bauen einen KI-Assistenten, prüfen seine Antworten und vergleichen Aufwand und Nutzen. Zum Abschluss entscheiden Sie, welchen Pilotversuch Sie starten wollen.','Build an AI assistant, check its answers and weigh the effort against its value. Leave with a decision on which pilot to launch.')],
-      [t('KI-Schulungen & Seminare','AI training & seminars'),t('2 halbe Tage · Mitarbeitende','2 half days · Employees'),t('Sie üben mit Aufgaben aus Ihrem Alltag, vom ersten Entwurf bis zur Quellenprüfung. Ihr Team nimmt erprobte Vorlagen und gemeinsame Regeln für den KI-Einsatz mit.','Practise everyday tasks from first draft to source verification. Take tested templates and shared rules for AI use back to your team.')],
+      [t('KI-Schulungen & Seminare','AI training & seminars'),t('2 halbe Tage · Mitarbeitende','2 half days · Employees'),t(ui('Sie üben mit Aufgaben aus Ihrem Alltag, vom ersten Entwurf bis zur Quellenprüfung. Ihr Team nimmt erprobte Vorlagen und gemeinsame Regeln für den KI-Einsatz mit.'),'Practise everyday tasks from first draft to source verification. Take tested templates and shared rules for AI use back to your team.')],
       ['Data & AI Masterclass',t('2 Tage · Fachabteilungen','2 days · Specialists'),t('Sie bereiten einen Datensatz auf, testen eine Prognose und finden Fehlerquellen. Sie nehmen eine wiederholbare Analyse und einen Prüfplan mit.','Prepare a dataset, test a forecast and find sources of error. Take away a repeatable analysis and a validation plan.')]
     ]],
-    [t('Ihr Team','Your team'),t('Workshops & AI Hackathons','Workshops & AI hackathons'),[
+    [t(ui('Ihr Team'),'Your team'),t('Workshops & AI Hackathons','Workshops & AI hackathons'),[
       ['AI Leadership Hackathon',t('2 Tage · Führungsteams','2 days · Leadership teams'),t('Am ersten Tag wählen Sie einen Engpass und entwerfen eine Lösung. Am zweiten testen Sie gemeinsam den Prototyp und legen fest, wer den Praxistest verantwortet.','On day one, choose a bottleneck and design a solution. On day two, test a prototype together and agree who will own the trial.')],
       [t('KI-Praxisworkshop','Applied AI workshop'),t('1 Tag · Projektteams','1 day · Project teams'),t('Sie zeichnen einen echten Arbeitsablauf nach und probieren aus, wo KI helfen kann. Das Ergebnis ist ein neuer Ablauf mit klaren Übergaben und Prüfpunkten.','Map a real workflow and test where AI can help. Leave with a redesigned workflow, clear handovers and review points.')]
     ]],
@@ -23,7 +25,7 @@ export function academyContent(t){
     [t('Wirkung überprüfen','Measure impact'),t('Vergleichen Sie die Ergebnisse eines KI-Piloten mit bisherigen Entscheidungen. Prüfen Sie Ausnahmen und ändern Sie gemeinsam die Regeln für den nächsten Test.','Compare pilot results with previous decisions. Review exceptions and refine the rules for the next test.')]
   ];
   const cycle=[
-    [t('Erfassen','Map'),t('Wo stockt die Arbeit?','Where does work stall?'),t('Der Vertrieb erfasst eine Bestellung. Der Versand tippt die Adresse erneut ein. Ihr Team zeichnet beide Schritte in die digitale Landkarte ein.','Sales records an order. Dispatch retypes the address. Your team maps both steps.')],
+    [t('Erfassen','Map'),t('Wo stockt die Arbeit?','Where does work stall?'),t(ui('Der Vertrieb erfasst eine Bestellung. Der Versand tippt die Adresse erneut ein. Ihr Team zeichnet beide Schritte in die digitale Landkarte ein.'),'Sales records an order. Dispatch retypes the address. Your team maps both steps.')],
     [t('Analysieren','Analyse'),t('Wo entstehen Fehler?','Where do errors arise?'),t('Vergleichen Sie die Daten an beiden Übergabepunkten. Im Datenfluss-Labor erkennen Sie, welche Felder sich verändern.','Compare data at both handovers. The data flow lab reveals which fields change.')],
     [t('Potenzial erkennen','Find the gap'),t('Was sollte anders laufen?','What needs to change?'),t('Entwerfen Sie den Sollprozess. Der Versand übernimmt bestätigte Adressen direkt und prüft nur noch Abweichungen.','Design the target process. Dispatch receives verified addresses and reviews exceptions only.')],
     [t('Planen','Plan'),t('Wer übernimmt was?','Who takes responsibility?'),t('Fachbereich und IT wählen einen Pilotstandort, definieren Testfälle und legen die zulässige Fehlerquote fest.','Operations and IT select a pilot site, define test cases and set an acceptable error rate.')],
