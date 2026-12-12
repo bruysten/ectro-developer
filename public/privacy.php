@@ -16,10 +16,10 @@ h2{font-size:27px}small{font-size:14px}
 <body><nav><a href="/?lang=<?= $lang ?>">← ECTRO Academy</a><a href="?lang=<?= $en?'de':'en' ?>"><?= $en?'DE':'EN' ?></a></nav>
 <?php if($en): ?>
 <h1>Privacy</h1>
-<p>intelligence GmbH is responsible for this website, the public AI Readiness Check and enquiries. Our contact details are below.</p>
+<p>intelligence GmbH is responsible for this website, the public self-assessment and enquiries. Our contact details are below.</p>
 <h2>Visiting this site</h2>
 <p>Our server processes technical request data including your IP address to deliver the site and prevent abuse. A necessary session cookie protects forms and sign-in. We use short-lived, keyed hashes for request limits. Our legitimate interest is the secure operation of this service (Article 6(1)(f) GDPR).</p>
-<h2>Readiness Check</h2>
+<h2>Self-assessment</h2>
 <p>You can answer the questions without identifying your organisation. For the preview, we send your answers to our server to calculate your score without an email address. We do not save individual answers as leads. When you request delivery by email, Mailjet processes your address and report for delivery. You can view the preview without requesting the full report.</p>
 <p>Requesting a personal follow-up is optional. Only after you confirm your request via email within 24 hours do we record your email, recommended format, language, source and confirmation times for this purpose. Your self-assessment does not determine your access to any service.</p>
 <h2>Enquiries</h2>
@@ -28,10 +28,10 @@ h2{font-size:27px}small{font-size:14px}
 <p>We retain enquiries while handling them and as required by statutory retention obligations. You may withdraw consent at any time for the future by emailing us. You can request access, correction, erasure, restriction or portability and object to processing based on legitimate interests. You can lodge a complaint with a data protection authority, for example the LDI NRW.</p>
 <?php else: ?>
 <h1>Datenschutz</h1>
-<p>Die intelligence GmbH ist für diese Website, den öffentlichen AI Readiness Check und die Bearbeitung Ihrer Anfragen verantwortlich. Unsere Kontaktdaten finden Sie unten.</p>
+<p>Die intelligence GmbH ist für diese Website, den öffentlichen Selbstcheck und die Bearbeitung Ihrer Anfragen verantwortlich. Unsere Kontaktdaten finden Sie unten.</p>
 <h2>Besuch der Website</h2>
 <p>Unser Server verarbeitet technische Anfragedaten einschließlich Ihrer IP-Adresse, um die Seite bereitzustellen und Missbrauch zu verhindern. Ein notwendiges Sitzungscookie schützt Formulare und Anmeldung. Um die Zahl der Anfragen zu begrenzen, verwenden wir kurzzeitig mit einem Schlüssel erzeugte Prüfwerte. Unser berechtigtes Interesse liegt im sicheren Betrieb der Website (Art. 6 Abs. 1 lit. f DSGVO).</p>
-<h2>AI Readiness Check</h2>
+<h2>Selbstcheck</h2>
 <p>Sie können alle Fragen ohne Angabe Ihres Unternehmens beantworten. Für die Vorschau übermitteln wir Ihre Antworten ohne E-Mail-Adresse an unseren Server und berechnen dort Ihren Reifegrad. Die Einzelantworten werden nicht als Kontaktdaten gespeichert. Wenn Sie den Versand per E-Mail anfordern, verarbeitet Mailjet Ihre Adresse und die Auswertung zur Zustellung. Die Vorschau können Sie auch ohne Anforderung des Berichts ansehen.</p>
 <p>Eine persönliche Kontaktaufnahme ist freiwillig. Erst wenn Sie Ihre Anfrage über den Link in der E-Mail innerhalb von 24 Stunden bestätigen, erfassen wir dafür Ihre E-Mail-Adresse, das empfohlene Format, Sprache, Herkunft und Bestätigungszeitpunkte. Die Selbsteinschätzung entscheidet nicht über den Zugang zu Angeboten.</p>
 <h2>Kontaktanfragen</h2>
