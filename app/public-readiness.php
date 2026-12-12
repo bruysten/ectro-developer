@@ -26,13 +26,18 @@ function checkCatalogue(bool $en): array {
 }
 
 // Public assessments never create a project, user or lab revision.
-function checkReport(array $answers, bool $en): array {
-    $catalog = checkCatalogue($en);
+function checkAssessment(array $answers, array $catalog): array {
     if (count($answers) !== count($catalog['criteria'])) fail(422,'Incomplete assessment');
     foreach ($catalog['criteria'] as $id => $_) {
         if (!in_array($answers[$id] ?? '', ['yes','partial','no','unknown'], true)) fail(422,'Invalid response');
     }
-    $r = readinessScore(['answers'=>$answers,'screen'=>'result','completedAt'=>now()]);
+    $score = readinessScore(['answers'=>$answers,'screen'=>'result','completedAt'=>now()]);
+    return array_intersect_key($score, array_flip(['score','upperScore','unknown']));
+}
+
+function checkReport(array $answers, bool $en): array {
+    $catalog = checkCatalogue($en);
+    $r = checkAssessment($answers, $catalog);
     $num = static fn($n) => number_format($n,1,$en ? '.' : ',','');
     $score = $num($r['score']);
     $range = $r['upperScore'] > $r['score'] ? $score.'–'.$num($r['upperScore']) : $score;
@@ -71,7 +76,7 @@ function checkReport(array $answers, bool $en): array {
     $method=$en
         ? 'This self-assessment starts at 1. Established practices count in full, pilots count half. Each of five digital stages adds up to one point, capped by earlier stages. AI contributes the final point once the digital foundations are complete. Unknowns define the possible range.'
         : 'Diese Orientierungsskala beginnt bei 1. Etabliertes zählt voll, ein Pilot zur Hälfte. Jede der fünf digitalen Stufen bringt bis zu einen Punkt, begrenzt durch die vorherigen Stufen. KI zählt als letzter Punkt, sobald die digitalen Grundlagen vollständig sind. Offene Angaben bestimmen die mögliche Spanne.';
-    return compact('score','range','summary','actions','topics','offer','method');
+    return ['bounds'=>$r] + compact('score','range','summary','actions','topics','offer','method');
 }
 
 function checkDelivery(array $mail, array $cfg): array {
@@ -112,11 +117,12 @@ function checkSubmit(array $data, array $mail, array $cfg, ?callable $transport=
         saveAcademyLead(['email'=>$address,'interest'=>$payload['offer'],'lang'=>$payload['lang'],'requested'=>$payload['requested']],'readiness',$mail,$transport);
         return ['confirmed'=>true];
     }
-    $report = checkReport(is_array($data['answers']??null)?$data['answers']:[],$en);
-    if (!$delivery['mail']) {
-        if (isset($data['email'])) fail(503,'Unavailable');
-        return ['report'=>$report];
+    $answers = is_array($data['answers']??null) ? $data['answers'] : [];
+    if (($data['preview']??false) === true) {
+        return ['preview'=>checkAssessment($answers, checkCatalogue(false))];
     }
+    if (!$delivery['mail']) fail(503,'Unavailable');
+    $report = checkReport($answers, $en);
     if (($data['delivery']??false)!==true) fail(422,'Consent required');
     $email = emailField($data);
     $contact = ($data['contact']??false)===true;

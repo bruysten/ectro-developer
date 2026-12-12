@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/../../app/public-readiness.php';
 
 secureHeaders();
+header('Cache-Control: no-store');
 sessionStart();
 $csrfToken = $_SESSION['csrf'];
 session_write_close();
@@ -25,13 +26,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 8192) fail(413, 'Request too large');
         $data = input();
         $result = checkSubmit($data, $mail, $cfg);
-        if (isset($result['report'])) {
-            $en = ($data['lang'] ?? '') === 'en';
-            $result['reports'] = [
-                'de'=>$en ? checkReport($data['answers'], false) : $result['report'],
-                'en'=>$en ? $result['report'] : checkReport($data['answers'], true),
-            ];
-        }
         jsonOut($result);
     } catch (ApiError $e) {
         jsonOut(['error'=>'readiness_request'], $e->status);
@@ -48,6 +42,10 @@ if (!in_array($_SERVER['REQUEST_METHOD'], ['GET','HEAD'], true)) {
 
 $lang = ($_GET['lang'] ?? '') === 'en' ? 'en' : 'de';
 $catalogues = ['de'=>checkCatalogue(false),'en'=>checkCatalogue(true)];
+foreach ($catalogues as $language => $catalogue) {
+    $catalogues[$language]['criteria'] = array_map(static fn(array $item) => $item[0], $catalogue['criteria']);
+    unset($catalogues[$language]['stages']);
+}
 $example = [];
 $pattern = [
     ['yes','yes','partial'], ['yes','yes','yes'], ['partial','no','partial'],

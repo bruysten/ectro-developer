@@ -92,8 +92,21 @@ expectLead(str_contains($events, 'lead.deleted') && !str_contains($events, $row[
 
 $answers = array_fill_keys(array_keys(checkCatalogue(true)['criteria']), 'unknown');
 $reportInput = ['answers'=>$answers, 'lang'=>'en'];
-$withoutMail = checkSubmit($reportInput, [...$mail, 'enabled'=>false], $cfg, $send);
-expectLead(isset($withoutMail['report']['actions']) && count($messages) === 1, 'The public assessment works when mail is disabled');
+$previewInput = [...$reportInput, 'preview'=>true];
+$preview = checkSubmit($previewInput, $mail, $cfg, $send);
+expectLead($preview === ['preview'=>['score'=>1.0, 'upperScore'=>7.0, 'unknown'=>30]], 'Preview only exposes the score bounds and open count');
+expectLead(checkSubmit($previewInput, [...$mail, 'enabled'=>false], $cfg, $send) === $preview && count($messages) === 1,
+    'Preview never requires or sends an email');
+rejectsLead(503, fn() => checkSubmit($reportInput, [...$mail, 'enabled'=>false], $cfg, $send));
+rejectsLead(422, fn() => checkSubmit([...$previewInput, 'answers'=>[]], $mail, $cfg, $send));
+$complete = array_fill_keys(array_keys($answers), 'yes');
+expectLead(checkSubmit([...$previewInput, 'answers'=>$complete], $mail, $cfg, $send)['preview']['score'] == 7, 'Established practices reach the top of the scale');
+$german = checkReport($complete, false);
+$html = readinessMailHtml($german, false, $cfg['readiness_privacy_url'], null);
+expectLead(str_contains($html, '7,0') && substr_count($html, 'scope="rowgroup"') === 10 &&
+    !str_contains($html, '#confirm=') && !str_contains($html, '<img'), 'Graphical German report contains all topics and no remote images');
+expectLead(checkSubmit([...$previewInput, 'answers'=>$complete, 'email'=>'preview@example.test','delivery'=>true,'contact'=>true], $mail, $cfg, $send)['preview'] === $german['bounds']
+    && count($messages) === 1 && academyLeadList(['search'=>'preview@example.test'])['total'] === 0, 'Preview matches mail bounds and cannot trigger delivery or a lead');
 $delivery = [...$reportInput, 'email'=>'report@example.test', 'delivery'=>true];
 rejectsLead(422, fn() => checkSubmit([...$delivery, 'delivery'=>false], $mail, $cfg, $send));
 $sent = checkSubmit($delivery, $mail, $cfg, $send);

@@ -13,6 +13,7 @@ let consent = false;
 let contact = false;
 let busy = false;
 let result;
+let preview;
 let errorCode = 0;
 let confirmation = new URLSearchParams(location.hash.slice(1)).get('confirm') || '';
 
@@ -23,26 +24,34 @@ const language = {
     intro: 'Schätzen Sie Ihre digitalen Grundlagen, Ihre Zusammenarbeit und Ihren KI-Einsatz ein. Sie erhalten ein Profil Ihrer Organisation mit konkreten nächsten Schritten.',
     duration: 'Ca. 5 Minuten', length: '10 Themen', account: 'Ohne Anmeldung',
     start: 'Check starten', resume: 'Check fortsetzen', sample: 'Beispielauswertung ansehen', sampleTag: 'Beispielauswertung', profile: 'KI-Reifeprofil',
-    mailNote: 'Sie erhalten Ihre Auswertung per E-Mail. Ihre Adresse geben Sie erst am Ende ein.',
-    anonymousNote: 'Ihre Auswertung erscheint direkt im Browser. Eine E-Mail-Adresse ist nicht erforderlich.',
+    mailNote: 'Eine erste Einschätzung sehen Sie sofort. Den vollständigen Bericht erhalten Sie auf Wunsch per E-Mail.',
+    anonymousNote: 'Ihre Vorschau erscheint sofort. Der E-Mail-Versand ist derzeit deaktiviert.',
     sampleIntro: 'So könnte die Auswertung einer Organisation aussehen, die bereits digital arbeitet und erste KI-Anwendungen erprobt.',
     example: 'Praxisbeispiel', choose: 'Wählen Sie für jede Aussage die Antwort, die heute am ehesten zutrifft.',
     statuses: ['Etabliert', 'Teilweise / Pilot', 'Noch nicht', 'Weiß ich nicht'],
     legend: ['Etabliert', 'Teilweise / Pilot', 'Noch nicht', 'Offen'],
-    previous: 'Zurück', next: 'Weiter', review: 'Zur Auswertung', overview: 'Zur Übersicht',
+    previous: 'Zurück', next: 'Weiter', review: 'Vorschau ansehen', overview: 'Zur Übersicht',
     step: (n, total) => `Schritt ${n} von ${total}`, answered: n => `${n} von 30 beantwortet`,
     requireAnswer: 'Bitte beantworten Sie die markierte Aussage. „Weiß ich nicht“ ist eine gültige Antwort.',
-    finishLabel: 'Auswertung', finishTitle: 'Ihre Einschätzung ist vollständig.',
-    mailLead: 'Wir senden Ihnen Ihr Profil und die nächsten Schritte per E-Mail.',
-    anonymousLead: 'Rufen Sie Ihr Profil und die nächsten Schritte direkt im Browser ab.',
-    email: 'E-Mail-Adresse', consent: 'Ich möchte meine Auswertung per E-Mail erhalten. Meine Adresse wird für den Versand verarbeitet.',
-    contact: 'Ich möchte zusätzlich, dass die ECTRO Academy mich persönlich per E-Mail zu passenden Angeboten kontaktiert. Dafür bestätige ich den Link in meiner Auswertungs-E-Mail.',
-    mailButton: 'Auswertung per E-Mail senden', anonymousButton: 'Auswertung anzeigen', sending: 'Wird verarbeitet …',
+    finishTitle: 'Ihr Ergebnis', more: 'Wollen Sie mehr erfahren?',
+    mailLead: 'Ihr persönlicher Bericht zeigt, wie Sie in allen zehn Themen abschneiden und welche Schritte Ihrem Team jetzt weiterhelfen.',
+    complete: '30 von 30 Aussagen eingeschätzt', openPoints: n => n === 1 ? '1 Aussage noch offen' : n + ' von 30 Aussagen noch offen',
+    possible: 'Mögliche Spanne', unclear: 'Noch offen',
+    strength: topic => 'Im Bereich „' + topic + '“ haben Sie bereits alle drei Praktiken im Alltag verankert.',
+    allYes: 'Alle zehn Bereiche sind in Ihrer Organisation etabliert. Wie schätzt ein zweites Team dieselben Abläufe ein?',
+    allOpen: 'Für eine erste Einordnung fehlen noch Angaben. Gehen Sie die Fragen gemeinsam an einem konkreten Fall durch.',
+    foundation: 'Beginnen Sie mit einem wiederkehrenden Vorgang. Wie läuft er heute ab und wer übernimmt welchen Schritt?',
+    pilots: n => (n === 1 ? 'Eine Praxis ist' : n + ' Praktiken sind') + ' teilweise umgesetzt. Was braucht Ihr Team, um daraus Routine zu machen?',
+    established: n => (n === 1 ? 'Eine von 30 Praktiken ist' : n + ' von 30 Praktiken sind') + ' bereits etabliert. Wo könnte ein zweites Team davon profitieren?',
+    email: 'Ihre E-Mail-Adresse', consent: 'Ich willige ein, dass die intelligence GmbH meine E-Mail-Adresse und Auswertung über Mailjet verarbeitet, um mir den Bericht zu senden.',
+    contact: 'Ich möchte zusätzlich per E-Mail zu passenden Angeboten beraten werden. Das bestätige ich separat per Link (optional).',
+    mailButton: 'Bericht per E-Mail erhalten', sending: 'Einen Moment …', edit: 'Antworten ändern',
+    offline: 'Der E-Mail-Versand ist derzeit deaktiviert. Einen Beispielbericht können Sie sich schon jetzt ansehen.',
     sent: 'Ihre Auswertung wurde versendet.',
     sentNote: 'Schauen Sie in Ihrem Posteingang nach. Falls die E-Mail dort nicht erscheint, prüfen Sie bitte auch Ihren Spam-Ordner.',
     sentContact: 'In der E-Mail finden Sie einen Link, mit dem Sie Ihre Anfrage für eine persönliche Kontaktaufnahme innerhalb von 24 Stunden bestätigen können.',
-    result: 'Ihr KI-Reifeprofil', range: 'Reifegrad', actions: 'Nächste Schritte', offer: 'Passendes Academy-Format',
-    offerButton: 'Mit der Academy sprechen', disclaimer: 'Die Selbsteinschätzung dient zur Orientierung.',
+    range: 'Reifegrad', actions: 'Nächste Schritte', offer: 'Passendes Academy-Format',
+    disclaimer: 'Die Selbsteinschätzung dient zur Orientierung.',
     confirm: 'Kontaktanfrage bestätigen', confirmNote: 'Mit Ihrer Bestätigung bitten Sie die ECTRO Academy, Sie persönlich per E-Mail zu passenden Angeboten zu kontaktieren.',
     confirmed: 'Ihre Kontaktanfrage ist bestätigt.', confirmedNote: 'Die ECTRO Academy meldet sich per E-Mail bei Ihnen.',
     limited: 'Zu viele Versuche. Bitte versuchen Sie es später erneut.',
@@ -57,26 +66,34 @@ const language = {
     intro: 'Assess your digital foundations, how your teams work together, and where you use AI today. Get a profile of your organisation with practical next steps.',
     duration: 'About 5 minutes', length: '10 topics', account: 'No sign-in',
     start: 'Start the check', resume: 'Resume the check', sample: 'View a sample report', sampleTag: 'Sample report', profile: 'AI readiness profile',
-    mailNote: 'We send your report by email. You’ll enter your email address at the end.',
-    anonymousNote: 'Your report opens in your browser. You don’t need an email address.',
+    mailNote: 'See your preview immediately. Request the full report by email if you wish.',
+    anonymousNote: 'See your preview immediately. Email delivery is currently unavailable.',
     sampleIntro: 'This example shows an organisation that already works digitally and is piloting its first AI applications.',
     example: 'Practical example', choose: 'For each statement, choose the answer that best describes where you are today.',
     statuses: ['Established', 'Partial / pilot', 'Not yet', 'I don’t know'],
     legend: ['Established', 'Partial / pilot', 'Not yet', 'Unknown'],
-    previous: 'Back', next: 'Continue', review: 'Continue to report', overview: 'Back to overview',
+    previous: 'Back', next: 'Continue', review: 'View preview', overview: 'Back to overview',
     step: (n, total) => `Step ${n} of ${total}`, answered: n => `${n} of 30 answered`,
     requireAnswer: 'Please answer the highlighted statement. “I don’t know” is a valid answer.',
-    finishLabel: 'Report', finishTitle: 'You’ve completed the check.',
-    mailLead: 'We’ll email you your profile and practical next steps.',
-    anonymousLead: 'Open your profile and practical next steps in your browser.',
-    email: 'Email address', consent: 'I’d like to receive my report by email. My address will be used to send the report.',
-    contact: 'I’d also like ECTRO Academy to email me personally about relevant programmes. I’ll confirm this using the link in my report email.',
-    mailButton: 'Email me my report', anonymousButton: 'View my report', sending: 'Please wait …',
+    finishTitle: 'Your result', more: 'Want to see more?',
+    mailLead: 'Your personal report shows how you did across all ten topics and suggests practical next steps for your team.',
+    complete: '30 of 30 statements assessed', openPoints: n => n === 1 ? '1 statement still open' : n + ' of 30 statements still open',
+    possible: 'Possible range', unclear: 'Still open',
+    strength: topic => 'One of your strengths is “' + topic + '”. All three practices are already established.',
+    allYes: 'All ten areas are established. How would a second team assess the same workflows?',
+    allOpen: 'There is too little information for an assessment yet. Try answering together using a real example.',
+    foundation: 'Start with one recurring task. How does it work today, and who handles each step?',
+    pilots: n => (n === 1 ? 'One practice is' : n + ' practices are') + ' partly in place. What would help your team make them routine?',
+    established: n => (n === 1 ? 'One of 30 practices is' : n + ' of 30 practices are') + ' established. Where could another team benefit?',
+    email: 'Your email address', consent: 'I agree that intelligence GmbH may process my email address and assessment through Mailjet to send me my report.',
+    contact: 'I’d also like advice about relevant programmes by email. I’ll confirm via a separate link (optional).',
+    mailButton: 'Email me my report', sending: 'Please wait …', edit: 'Edit answers',
+    offline: 'Email delivery is currently unavailable. You can still explore a sample report.',
     sent: 'We’ve sent your report.',
     sentNote: 'Check your inbox. If you don’t see the email, please check your spam folder too.',
     sentContact: 'The email contains a link to confirm your request for a personal follow-up within 24 hours.',
-    result: 'Your AI readiness profile', range: 'Readiness', actions: 'Next steps', offer: 'Suggested Academy programme',
-    offerButton: 'Talk to the Academy', disclaimer: 'Use this self-assessment as a guide.',
+    range: 'Readiness', actions: 'Next steps', offer: 'Suggested Academy programme',
+    disclaimer: 'Use this self-assessment as a guide.',
     confirm: 'Confirm your contact request', confirmNote: 'By confirming, you’re asking ECTRO Academy to email you personally about relevant programmes.',
     confirmed: 'Your contact request is confirmed.', confirmedNote: 'ECTRO Academy will get in touch by email.',
     limited: 'Too many attempts. Please try again later.',
@@ -162,33 +179,90 @@ function question(t) {
     </details>
     <form id="question-form">
       <div class="statements">${q.criteria.map(id => `<fieldset class="statement">
-        <legend>${esc(criteria[id][0])}</legend>
+        <legend>${esc(criteria[id])}</legend>
         <div class="answers">${responses.map((value, i) => `<label class="answer">
           <input type="radio" name="${id}" value="${value}" ${answers[id] === value ? 'checked' : ''}>
           <span>${t.statuses[i]}</span>
         </label>`).join('')}</div>
       </fieldset>`).join('')}</div>
+      ${requestError(t)}
       <p class="form-error" id="question-error" role="alert" hidden></p>
       <div class="work-actions">${button(t.previous, 'previous', 'secondary', 'back')}<button class="button primary" type="submit">${step === questions.length - 1 ? t.review : t.next}${icon('arrow')}</button></div>
     </form>
   </section>`;
 }
 
+function dial(t, { score, upperScore, unknown }) {
+  const format = n => n.toFixed(1).replace('.', lang === 'de' ? ',' : '.');
+  const open = unknown === 30;
+  const interval = upperScore > score;
+  const value = open ? '–' : format(score) + (interval ? '–' + format(upperScore) : '');
+  const point = (n, radius) => {
+    const a = (140 + (n - 1) * 260 / 6) * Math.PI / 180;
+    return [180 + radius * Math.cos(a), 169 + radius * Math.sin(a)].map(x => x.toFixed(2));
+  };
+  const arc = (a,b) => `M${point(a,120)} A120 120 0 ${b-a > 180*6/260 ? 1 : 0} 1 ${point(b,120)}`;
+  const marker = (n, fill) => {
+    const [x,y] = point(n,120);
+    return `<circle cx="${x}" cy="${y}" r="9" stroke="#fff" stroke-width="3.5" fill="${fill}"/>`;
+  };
+  const label = open ? t.unclear : interval ? t.possible : t.range;
+  return `<svg class="dial" viewBox="0 0 360 278" role="img" aria-label="${label} ${open ? '' : value + ' / 7'}">
+    <defs>
+      <linearGradient id="dial-ink" x1="0%" x2="95%" y1="0%" y2="30%" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#f991b5"/><stop offset=".48" stop-color="#c40573"/><stop offset="1" stop-color="#681048"/>
+      </linearGradient>
+    </defs>
+    <g fill="none" stroke-width="14" stroke-linecap="round">
+      <path d="${arc(1,7)}" stroke="#e9d8e3"/>
+      ${!open && score > 1 ? `<path class="dial-fill" d="${arc(1,score)}" stroke="url(#dial-ink)" pathLength="1"/>` : ''}
+      ${!open && interval ? `<path d="${arc(score,upperScore)}" stroke="#a8427d" stroke-linecap="butt" stroke-dasharray="2 5"/>` : ''}
+    </g>
+    ${Array.from({length:61},(_,i) => {
+      const n = 1 + i/10, major = i%10 === 0;
+      const [x,y] = point(n,151);
+      return `<path d="M${point(n,102)} L${point(n,major ? 91 : 98)}" stroke="${major ? '#92637e' : '#cdb6c5'}" stroke-width="${major ? 1.6 : 1}"/>${major ? `<text x="${x}" y="${y}" dy=".35em">${n}</text>` : ''}`;
+    }).join('')}
+    ${!open && interval ? marker(upperScore,'#af6690') : ''}${open ? '' : marker(score,'#ae0067')}
+    <text class="dial-value${interval && !open ? ' interval' : ''}" x="180" y="185">${value}</text>
+    <text class="dial-label" x="180" y="214">${label}</text>
+  </svg>`;
+}
+
+function insight(t) {
+  const topics = catalogues[lang].questions;
+  const count = status => Object.values(answers).filter(x => x === status).length;
+  const complete = topics.filter(q => q.criteria.every(id => answers[id] === 'yes'));
+  if (preview.unknown === 30) return t.allOpen;
+  if (complete.length === topics.length) return t.allYes;
+  if (complete.length) return t.strength(esc(complete[0].label));
+  if (count('partial')) return t.pilots(count('partial'));
+  if (count('yes')) return t.established(count('yes'));
+  return t.foundation;
+}
+
 function finish(t) {
-  return `<section class="work-area compact page-enter">
-    ${eyebrow(t.finishLabel)}<h1 tabindex="-1">${t.finishTitle}</h1>
-    <p class="muted">${delivery.mail ? t.mailLead : t.anonymousLead}</p>
-    <form id="finish-form" class="finish-form">
-      ${delivery.mail ? `<label class="email-label" for="email">${t.email}</label>
-      <input class="email" type="email" id="email" name="email" autocomplete="email" maxlength="254" value="${esc(email)}" required>
-      <label class="checkbox"><input type="checkbox" name="consent" ${consent ? 'checked' : ''} required><span>${t.consent}</span></label>
-      ${delivery.contact ? `<label class="checkbox"><input type="checkbox" name="contact" ${contact ? 'checked' : ''}><span>${t.contact}</span></label>` : ''}
-      <a class="quiet-link" href="${privacyURL()}" target="_blank" rel="noopener">${t.privacy} ↗</a>` : ''}
-      ${requestError(t)}
-      <div class="work-actions">${button(t.previous, 'previous', 'secondary', 'back')}
-        <button class="button primary" type="submit">${delivery.mail ? t.mailButton : t.anonymousButton}${icon('arrow')}</button>
-      </div>
-    </form>
+  return `<section class="preview page-enter">
+    <div class="preview-art">
+      ${eyebrow('AI Readiness Check')}
+      <h1 tabindex="-1">${t.finishTitle}</h1>
+      ${dial(t, preview)}
+      <p class="dial-caption">${preview.unknown ? t.openPoints(preview.unknown) : t.complete}</p>
+      <p class="insight">${insight(t)}</p>
+    </div>
+    <div class="report-request">
+      <h2>${t.more}</h2>
+      <p class="muted">${t.mailLead}</p>
+      ${delivery.mail ? `<form id="finish-form" class="finish-form">
+        <label class="email-label" for="email">${t.email}</label>
+        <div class="email-field">${icon('mail')}<input class="email" type="email" id="email" name="email" autocomplete="email" maxlength="254" value="${esc(email)}" required></div>
+        <label class="checkbox"><input type="checkbox" name="consent" ${consent ? 'checked' : ''} required><span>${t.consent} <a class="quiet-link" href="${privacyURL()}" target="_blank" rel="noopener">${t.privacy} ↗</a></span></label>
+        ${delivery.contact ? `<label class="checkbox"><input type="checkbox" name="contact" ${contact ? 'checked' : ''}><span>${t.contact}</span></label>` : ''}
+        ${requestError(t)}
+        <button class="button primary" type="submit">${t.mailButton}${icon('arrow')}</button>
+      </form>` : `<p class="offline">${t.offline}</p>${button(t.sample, 'sample', 'secondary','arrow')}`}
+      ${button(t.edit, 'previous', 'text-button', 'back')}
+    </div>
   </section>`;
 }
 
@@ -199,16 +273,15 @@ function requestError(t) {
   return `<p class="form-error" role="alert">${message}</p>`;
 }
 
-function report(t, data, sample) {
+function report(t, data) {
   const scales = ['yes', 'partial', 'no', 'unknown'];
   return `<section class="report work-area page-enter">
-    ${eyebrow(sample ? t.sampleTag : t.finishLabel)}
-    <h1 tabindex="-1">${sample ? t.profile : t.result}</h1>
-    ${sample ? `<p class="muted">${t.sampleIntro}</p>` : ''}
+    ${eyebrow(t.sampleTag)}
+    <h1 tabindex="-1">${t.profile}</h1>
+    <p class="muted">${t.sampleIntro}</p>
     <div class="report-grid">
       <div class="report-panel">
-        <span class="eyebrow">${t.range}</span>
-        <p class="report-score">${esc(data.range)} <small>/ 7</small></p>
+        ${dial(t, data.bounds)}
         <p class="muted">${esc(data.summary)}</p>
         <ul class="scale-legend">${scales.map((scale, i) => `<li><i class="scale-${scale}"></i>${t.legend[i]}</li>`).join('')}</ul>
         <ul class="profile-list">${data.topics.map(topic => `<li><span>${esc(topic.name)}</span><div class="scale" role="img" aria-label="${esc(scales.map((scale,i) => `${t.legend[i]} ${topic[scale]}`).join(', '))}">${scales.map(scale => `<i class="scale-${scale}"></i>`.repeat(topic[scale])).join('')}</div></li>`).join('')}</ul>
@@ -216,12 +289,12 @@ function report(t, data, sample) {
       <div class="report-panel">
         <h2>${t.actions}</h2>
         <ol class="action-list">${data.actions.map(action => `<li>${esc(action)}</li>`).join('')}</ol>
-        <div class="offer"><span class="eyebrow">${t.offer}</span><p>${esc(data.offer)}</p>${sample ? '' : `<a class="quiet-link" href="/?lang=${lang}&amp;interest=${encodeURIComponent(data.offer)}#contact">${t.offerButton} ↗</a>`}</div>
+        <div class="offer"><span class="eyebrow">${t.offer}</span><p>${esc(data.offer)}</p></div>
         <details class="example"><summary>${lang==='de'?'Wie wird der Wert berechnet?':'How is the score calculated?'}</summary><p>${esc(data.method)}</p></details>
         <p class="muted report-disclaimer">${t.disclaimer}</p>
       </div>
     </div>
-    <div class="work-actions">${button(t.overview, 'overview', 'secondary', 'back')}${sample ? button(startLabel(t), 'start', 'primary', 'arrow') : ''}</div>
+    <div class="work-actions">${preview && !result ? button(t.previous, 'back-preview', 'secondary','back') : button(t.overview, 'overview', 'secondary','back') + button(startLabel(t), 'start', 'primary','arrow')}</div>
   </section>`;
 }
 
@@ -258,8 +331,7 @@ function render(focus = false) {
   switch (view) {
     case 'question': main.innerHTML = question(t); break;
     case 'finish': main.innerHTML = finish(t); break;
-    case 'sample': main.innerHTML = report(t, example[lang], true); break;
-    case 'report': main.innerHTML = report(t, result.reports[lang], false); break;
+    case 'sample': main.innerHTML = report(t, example[lang]); break;
     case 'confirm': main.innerHTML = confirmationView(t); break;
     case 'sent':
     case 'confirmed': main.innerHTML = done(t); break;
@@ -316,11 +388,12 @@ document.addEventListener('click', event => {
       openExamples.clear();
       email = '';
       consent = contact = false;
-      result = undefined;
+      result = preview = undefined;
       step = 0;
     }
     show('question');
   }
+  if (action === 'back-preview') show('finish');
   if (action === 'sample') show('sample');
   if (action === 'overview') show('intro');
   if (action === 'previous') {
@@ -373,14 +446,21 @@ async function submit(data, form) {
       main.querySelector('button[type="submit"]').focus();
       return;
     }
-    result = await response.json();
+    const payload = await response.json();
+    if (data.preview && payload.preview) {
+      preview = payload.preview;
+      show('finish');
+      return;
+    }
+    if (!payload.sent && !payload.confirmed) throw new Error('Unconfirmed delivery');
+    result = payload;
     if (result.confirmed) {
       clearHash();
       show('confirmed');
     } else {
       email = '';
       consent = contact = false;
-      show(result.sent ? 'sent' : 'report');
+      show('sent');
     }
   } catch {
     errorCode = 503;
@@ -403,7 +483,7 @@ main.addEventListener('submit', event => {
       error.hidden = false;
       error.textContent = language[lang].requireAnswer;
       event.target.elements.namedItem(missing[0])[0].focus();
-    } else if (step === questions.length - 1) show('finish');
+    } else if (step === questions.length - 1) submit({ preview: true, answers }, event.target);
     else {
       step++;
       show('question');
@@ -411,7 +491,7 @@ main.addEventListener('submit', event => {
   }
   if (event.target.id === 'finish-form') {
     const fields = new FormData(event.target);
-    submit(delivery.mail ? { answers, email: fields.get('email'), delivery: fields.has('consent'), contact: fields.has('contact') } : { answers }, event.target);
+    submit({ answers, email: fields.get('email'), delivery: fields.has('consent'), contact: fields.has('contact') }, event.target);
   }
   if (event.target.id === 'confirm-form') submit({ confirm: confirmation }, event.target);
 });
