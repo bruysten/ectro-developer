@@ -22,7 +22,7 @@ export const STUDIO_LABS={
   evaluation:{title:'Quellencheck Lab',route:'evaluation-lab',feature:'evaluation_lab',icon:'fact_check',group:'KI & Vertrauen',description:'Antworten prüfen, Aussagen belegen und fehlendes Wissen erkennen.'},
   reasoning:{title:'Analysefehler Lab',route:'reasoning-lab',feature:'reasoning_lab',icon:'psychology',group:'Daten & Erkenntnisse',description:'Kausalität, Stichproben, Mittelwerte und das Simpson-Paradox verstehen.'},
   visualization:{title:'Visualisation Lab',route:'visualization-lab',feature:'visualization_lab',icon:'monitoring',group:'Daten & Erkenntnisse',description:'Die passende Datensicht finden – von der Verteilung bis zur Strategiekurve.'},
-  readiness:{title:'Digital Readiness Lab',navTitle:'Readiness Lab',route:'readiness-lab',feature:'readiness_lab',icon:'explore',group:'Daten & Erkenntnisse',description:'Den digitalen Standort mit einem geführten Selbstcheck klären und nächste Schritte ableiten.'},
+  readiness:{title:'Selbstcheck',navTitle:'Selbstcheck',route:'readiness-lab',feature:'readiness_lab',icon:'explore',group:'Daten & Erkenntnisse',description:'Den digitalen Standort mit einem geführten Selbstcheck klären und nächste Schritte ableiten.'},
   landscape:{title:'Digital Landscape Lab',navTitle:'Landscape Lab',route:'landscape-lab',feature:'landscape_lab',icon:'account_tree',group:'Daten & Erkenntnisse',description:'Systeme, Datenbestände und Datenflüsse im Unternehmen gemeinsam erfassen und verstehen.'},
   journey:{title:'Customer Journey Lab',navTitle:'Journey Lab',route:'journey-lab',feature:'journey_lab',icon:'route',group:'Kunden & Erlebnisse',description:'Kundenwege, Touchpoints und Verbesserungen mit Belegen verbinden.'},
 };

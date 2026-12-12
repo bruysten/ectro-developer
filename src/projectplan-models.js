@@ -3,7 +3,7 @@ import {READINESS,READINESS_ANSWERS,readinessReport} from './readiness-models.js
 export const PROJECT_TRACKS={it:'IT & Systeme',digital:'Prozesse & Fähigkeiten',ai:'KI & Automatisierung',change:'Menschen & Veränderung'};
 export const PROJECT_PHASES={discover:'Klären',pilot:'Pilot',validate:'Prüfen',rollout:'Ausrollen',operate:'Verankern'};
 export const TASK_STATUSES={todo:'Offen',doing:'In Arbeit',blocked:'Blockiert',done:'Fertig gemeldet'};
-export const STATE_KINDS={landscape:'Systemlandschaft',readiness:'Digitaler Standort',governance:'Governance & AI-Readiness'};
+export const STATE_KINDS={landscape:'Systemlandschaft',readiness:'Digitaler Standort',governance:'Governance & KI-Reife'};
 export const emptyProjectPlan=()=>({schemaVersion:1,purpose:'',outcome:'',startDate:'',states:{},stakeholders:[],tasks:[],gates:[]});
 // Compare semantics; moving a map node is not an infrastructure transformation.
 function semanticRecord(value){if(!value)return value;const {mapPosition,...rest}=value;return rest;}

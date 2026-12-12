@@ -4,7 +4,7 @@ function readinessValidate(array $c):array {
     if(($c['schemaVersion']??1)!==1)fail(422,'Diese Check-Version wird nicht unterstützt.');
     $catalog=json_decode(file_get_contents(__DIR__.'/readiness-catalog.json'),true,64,JSON_THROW_ON_ERROR);
     $allowed=array_column($catalog['criteria'],'id');$answers=studioRecord($c['answers']??[]);$out=[];
-    foreach($answers as $key=>$value){if(!in_array($key,$allowed,true))fail(422,'Unbekanntes Readiness-Kriterium.');$out[$key]=studioEnum($value,['yes','partial','no','unknown']);}
+    foreach($answers as $key=>$value){if(!in_array($key,$allowed,true))fail(422,'Unbekanntes Kriterium im Selbstcheck.');$out[$key]=studioEnum($value,['yes','partial','no','unknown']);}
     $organization=studioText($c['organization']??'',180);$scope=studioEnum($c['scope']??'organization',['organization','area']);$area=studioText($c['area']??'',180);$baseline=studioEnum($c['baseline']??'',['','analog','islands','connected','unknown']);$screen=studioEnum($c['screen']??'setup',['setup','questions','result']);$step=$c['step']??0;
     if(!is_int($step)||$step<0||$step>=count($catalog['questions']))fail(422,'Ungültiger Check-Schritt.');
     if($screen!=='setup'&&(trim($organization)===''||($scope==='area'&&trim($area)==='')||$baseline===''))fail(422,'Bitte Organisation, Bezugsbereich und Arbeitsalltag festlegen.');

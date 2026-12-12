@@ -10,7 +10,7 @@ export const governanceAccountable=(c,a)=>!!governanceContribution(c,a.raci)?.ac
 export const QUALITY_LEVELS={unknown:'Noch nicht beurteilt',unfit:'Nicht geeignet',limited:'Bedingt geeignet',fit:'Geeignet'};
 export const LIFECYCLE_ACTIONS={collect:'Erheben',store:'Speichern',edit:'Verarbeiten',use:'Nutzen',share:'Weitergeben',archive:'Archivieren',delete:'Löschen'};
 export const AI_LEVELS={unknown:'Noch nicht beurteilt',none:'Noch nicht',planned:'Geplant',pilot:'Im Pilot',managed:'Im Betrieb',proven:'Nachweislich wirksam'};
-export const GOV_VIEWS={overview:'Überblick',roles:'Rollen',quality:'Qualität',rules:'Regeln',legal:'Legal & Compliance',lifecycle:'Lebenszyklus',ai:'AI-Readiness'};
+export const GOV_VIEWS={overview:'Überblick',roles:'Rollen',quality:'Qualität',rules:'Regeln',legal:'Legal & Compliance',lifecycle:'Lebenszyklus',ai:'KI-Reife'};
 export const GOVERNANCE_STATUSES={unknown:'Offen',good:'Im Ziel',warning:'Prüfen',bad:'Handlungsbedarf',stale:'Veraltet'};
 export const govId=()=>crypto.randomUUID();
 export const today=()=>new Date().toISOString().slice(0,10);

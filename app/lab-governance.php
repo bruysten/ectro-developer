@@ -12,7 +12,7 @@ function govOptionalId(mixed $v):string {return $v===''||$v===null?'':labName($v
 function governanceValidate(mixed $raw):array {
  $c=studioRecord($raw);$source=studioText($c['landscape']??'',32);if($source!==''&&!preg_match('/^[a-f0-9]{32}$/D',$source))fail(422,'Ungültige Landschaftsreferenz.');
  $out=['schemaVersion'=>1,'organization'=>studioText($c['organization']??'',180),'landscape'=>$source,'readiness'=>studioText($c['readiness']??'',32),'sandbox'=>null,'contributions'=>governanceContributionsValidate($c['contributions']??governanceDefaultContributions()),'stakeholders'=>[],'roles'=>[],'assignments'=>[],'quality'=>[],'rules'=>[],'lifecycles'=>[],'journeyLinks'=>[],'ai'=>['useCase'=>'','scope'=>'','answers'=>[]]];
- if($out['readiness']!==''&&!preg_match('/^[a-f0-9]{32}$/D',$out['readiness']))fail(422,'Ungültiger Readiness-Verweis.');
+ if($out['readiness']!==''&&!preg_match('/^[a-f0-9]{32}$/D',$out['readiness']))fail(422,'Ungültiger Verweis auf den Selbstcheck.');
  if($source===''&&isset($c['sandbox']))$out['sandbox']=landscapeValidate($c['sandbox']);
  $people=[];foreach(govUniqueRows($c['stakeholders']??[],200) as $p){$id=labName($p['id']);$people[$id]=true;$out['stakeholders'][]=['id'=>$id,'name'=>labName($p['name']??null,180),'department'=>studioText($p['department']??'',180),'kind'=>studioEnum($p['kind']??'person',['person','team','external'])];}
  $roles=[];foreach(govUniqueRows($c['roles']??governanceCatalog()['roles'],100) as $r){$id=labName($r['id']);$roles[$id]=true;$out['roles'][]=['id'=>$id,'name'=>labName($r['name']??null,180),'purpose'=>studioText($r['purpose']??'',1500),'family'=>studioText($r['family']??'Eigene Rolle',100)];}
@@ -47,7 +47,7 @@ function governanceRefs(array $c):array {
 }
 function governanceSourceAccess(array $u,string $pid,array &$c,?array $old=null):void {
  $items=governanceProjectContributions($pid)['items'];$ids=array_column($items,'id');foreach($c['assignments'] as $a)if(!in_array($a['raci'],$ids,true))fail(409,'Die Beitragsbereiche dieses Projekts wurden geändert. Bitte die Arbeit neu laden und die Zuordnung prüfen.');$c['contributions']=$items;
- if(($c['readiness']??'')!==''&&($old['readiness']??'')!==$c['readiness']){labAccess($u,$pid,'readiness');$readiness=one('SELECT id FROM lab_objects WHERE id=? AND project_id=? AND kind="readiness"',[$c['readiness'],$pid]);if(!$readiness)fail(422,'Readiness-Arbeit gehört nicht zu diesem Projekt.');}
+ if(($c['readiness']??'')!==''&&($old['readiness']??'')!==$c['readiness']){labAccess($u,$pid,'readiness');$readiness=one('SELECT id FROM lab_objects WHERE id=? AND project_id=? AND kind="readiness"',[$c['readiness'],$pid]);if(!$readiness)fail(422,'Der Selbstcheck gehört nicht zu diesem Projekt.');}
  $source=null;$available=true;$same=$old&&($old['landscape']??'')===$c['landscape'];$before=$same?governanceRefs($old):[];
  if($c['landscape']!==''){try{labAccess($u,$pid,'landscape');$source=one('SELECT * FROM lab_objects WHERE id=? AND project_id=? AND kind="landscape"',[$c['landscape'],$pid]);if(!$source)throw new ApiError(422,'Landschaft nicht verfügbar.');$source=json_decode($source['content'],true);}catch(ApiError $e){$available=false;if(!$same)throw $e;}}
  else $source=$c['sandbox'];
