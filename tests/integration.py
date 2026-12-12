@@ -27,7 +27,14 @@ class Client:
         self.base = base
         self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
         self.token = ''
-    def call(self, action, data=None, csrf=True, **params):
+    def proof(self, purpose):
+        challenge=self.ok('form.challenge',{'purpose':purpose})
+        nonce=challenge['nonce']
+        answer=next(i for i in range(4096) if hashlib.sha256(f'{nonce}.{i}'.encode()).hexdigest()==challenge['target'])
+        return dict(nonce=nonce,answer=answer)
+    def call(self, action, data=None, csrf=True, solve=True, **params):
+        if solve and csrf and data is not None and action in ('password.forgot','password.reset'):
+            data=dict(data,proof=self.proof(action))
         url = self.base + '/api/?' + urllib.parse.urlencode(dict(action=action, **params))
         headers = {}
         if data is not None:
@@ -60,6 +67,35 @@ with tempfile.TemporaryDirectory(prefix='ectro-test-') as private:
         for attempt in range(40):
             try: admin.ok('bootstrap'); break
             except urllib.error.URLError: time.sleep(.1)
+        # Public forms use per-submission challenges. Exercise the real session and POST boundary.
+        guest=Client(base)
+        guest.ok('bootstrap')
+        second=Client(base)
+        second.ok('bootstrap')
+        contact=dict(name='Example', email='contact@example.test', interest='Info',message='Project',consent=True)
+        proof=guest.proof('academy.contact')
+        check(guest.call('form.challenge',{'purpose':'unknown'})[0]==422,'Allow listed forms only')
+        check(guest.call('form.challenge',{'purpose':'academy.contact'},csrf=False)[0]==403,'Challenge needs CSRF')
+        check(guest.call('academy.contact',contact)[0]==409,'Cannot omit the proof')
+        check(second.call('academy.contact',dict(contact,proof=proof))[0]==409,'Proof is bound to the session')
+        check(guest.call('academy.contact',dict(contact,proof=guest.proof('readiness.report')))[0]==409,'Wrong form rejected')
+        check(guest.call('academy.contact',dict(contact,proof=guest.proof('academy.contact'),website_url='filled'))[0]==409,'Bot field rejected')
+        check(guest.call('academy.contact',dict(contact,proof=dict(guest.proof('academy.contact'),answer=-1)))[0]==409,'Invalid proof rejected')
+        guest.ok('academy.contact',dict(contact,proof=proof))
+        check(guest.call('academy.contact',dict(contact,proof=proof))[0]==409,'Proof cannot be replayed')
+        check(second.call('academy.contact',dict(contact,proof=second.proof('academy.contact')))[0]==429,'Repeated enquiry suppressed across sessions')
+        second.ok('academy.contact',dict(contact,proof=second.proof('academy.contact'),message='Different project'))
+        with sqlite3.connect(pathlib.Path(private)/'app.sqlite') as conn:
+            check(conn.execute('SELECT COUNT(*) FROM academy_leads').fetchone()[0]==2,'Only distinct valid enquiries stored')
+        for action in ['password.forgot','password.reset']:
+            check(guest.call(action,{'email':contact['email']},solve=False)[0]==409,'Password form proof enforced')
+        for data in [{'preview':True},{'delivery':True},{'confirm':'invalid'}]:
+            request=urllib.request.Request(base+'/readiness/',data=json.dumps(data).encode(),headers={'Content-Type':'application/json','X-CSRF-Token':guest.token})
+            try:
+                guest.opener.open(request)
+                raise AssertionError('Missing proof accepted')
+            except urllib.error.HTTPError as error:
+                check(error.code==409,'Self-assessment proof required')
         # Deployment must change stylesheet/module URLs whenever their contents change.
         for portal in ['/', '/admin/']:
             page=urllib.request.urlopen(base+portal)
@@ -661,6 +697,16 @@ with tempfile.TemporaryDirectory(prefix='ectro-test-') as private:
         for attempt in range(16):
             check(recovery.call('password.reset',dict(payload,token='invalid'))[0]==422,'Invalid secrets rejected')
         check(recovery.call('password.reset',dict(payload,token='invalid'))[0]==429,'Recovery attempts rate limited')
+        with sqlite3.connect(pathlib.Path(private)/'app.sqlite') as conn:
+            conn.execute('DELETE FROM rate_limits')
+        signin=Client(base)
+        signin.ok('bootstrap')
+        credentials={'portal':'admin','email':'recover@test.invalid','password':'recovered-secure-password'}
+        for _ in range(3):
+            check(signin.call('login',dict(credentials,password='wrong-password'))[0]==401,'Login failure recorded')
+        check(signin.call('login',credentials)[0]==409,'Repeated failed logins require proof')
+        signin.ok('login',dict(credentials,proof=signin.proof('login')))
+        signin.ok('admin.users')
         print(f'{CHECKS} API/security integration checks passed.')
     finally:
         server.terminate();server.wait(timeout=10)

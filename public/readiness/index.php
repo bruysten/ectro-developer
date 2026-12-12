@@ -43,8 +43,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             session_write_close();
             jsonOut(['submitted'=>true]);
         }
-        session_write_close();
         if (isset($data['round']) || isset($data['share'])) fail(400,'Wrong endpoint');
+        $purpose = isset($data['confirm']) ? 'readiness.confirm' :
+            (($data['preview'] ?? false) === true ? 'readiness.preview' : 'readiness.report');
+        verifyFormChallenge($purpose,$data);
+        session_write_close();
         // Shared classroom networks need room for previews. Mail has its own address limit.
         if (($data['preview']??false)===true && !isset($data['confirm'])) rateLimit('readiness-preview', 300, 3600);
         else rateLimit('readiness', 30, 3600);
@@ -96,7 +99,7 @@ $version = static fn(string $name): string => substr(hash_file('sha256', __DIR__
   <link rel="icon" href="/assets/brand/logo-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/fonts/fonts.css">
   <link rel="stylesheet" href="/assets/academy/check.css?v=<?= $version('check.css') ?>">
-  <script defer src="/assets/academy/check.js?v=<?= $version('check.js') ?>"></script>
+  <script type="module" src="/assets/academy/check.js?v=<?= $version('check.js') ?>"></script>
 </head>
 <body>
   <header class="site-header">
