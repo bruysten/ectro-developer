@@ -1,14 +1,20 @@
 # Academy leads in CRM
 
-The main CRM workspace reads current enquiries from `https://ectro-academy.de/api/academy-leads.php` when a user opens **Academy leads**. Academy keeps the original records and their statuses. CRM displays the feed read-only, with links to uniquely matched, accessible intelligence GmbH stakeholders. Email matching includes primary and additional addresses. Withdrawn or deleted records leave the feed on the next refresh.
+The CRM reads eligible Academy enquiries from `https://ectro-academy.de/api/academy-leads.php` through signed HTTPS requests. The Academy remains responsible for its records and their statuses. Withdrawn or deleted records leave the feed on the next refresh. The key permits read access to the feed, including contact details. Keep it out of tickets, chat, source control and logs.
 
-## Configure both applications
+## Connect the Academy
 
-1. Generate a dedicated random secret (`openssl rand -hex 32`). Set the same `ACADEMY_CRM_SECRET` in the PHP process environment for both sites. On Academy it can also be stored under `academy_crm_secret` in the private `config.local.php`. The Academy installation also needs its usual application key for request rate limiting. Keep both PHP server clocks synchronized.
-2. In the main CRM workspace, confirm the legal name of the intended group company is `intelligence GmbH`. Set `ACADEMY_INTELLIGENCE_COMPANY_ID` to its record ID in the CRM PHP environment to pin the mapping. With no pin, CRM requires one unambiguous exact legal-name match, ignoring case and whitespace. A pinned record must also match the legal name.
-3. Confirm access using accounts representative of each role. Root and superusers have global company access under CRM’s role model. Other users need both stakeholder view permission and assignment to intelligence GmbH. Tenant, support, and impersonation sessions are excluded.
-4. Check outbound HTTPS from the CRM server to the Academy endpoint. The connector uses the canonical HTTPS URL above and rejects redirects. For readiness submissions, configure Academy’s Mailjet delivery and confirmation flow before verifying those opt-ins.
+1. Open **Academy → Admin → Integrationen → CRM** (`/admin/#crm`). Choose **Secret erstellen** and copy the new secret. This is the only time the Academy returns it. The page hides the value after five minutes, on dismissal or when leaving the page. Copying places it on the system clipboard.
+2. As Root in the main CRM workspace, open **Admin → System → Integrations → Lead sources → ECTRO Academy**. Select the intended **intelligence GmbH** record. Paste the secret and save.
+3. Start **Verbindung testen** in the Academy, then **Test connection** in the CRM. The CRM makes the request. The Academy waits up to two minutes for a new successful signed read, including reads with zero matching leads. A valid inbox refresh also counts. The timestamp records successful processing on the Academy server. Check the CRM test result for receipt.
+4. Enable the source in the CRM. Check **Relationships → Lead inbox** with intelligence GmbH in scope. Use accounts with the relevant company and stakeholder permissions. Check outbound HTTPS, synchronized server clocks and the public endpoint if no request arrives.
 
-## Verify in a test deployment
+## Key lifecycle
 
-Run `php tests/academy-crm.php` locally for synthetic storage, signed-read, consent, and status checks. Pass the CRM checkout as an argument (`php tests/academy-crm.php ../ECTRO-CRM`) to also verify CRM sessions, roles, company mapping, and stakeholder matching with temporary fixtures and a mocked Academy response. This test makes no outbound calls. In a test deployment connected to a test Academy environment, submit an enquiry using a fixture address, then open the CRM feed with intelligence GmbH in scope. Refresh after changing the status in Academy and confirm the record disappears after withdrawal. Repeat with an opted-in, email-confirmed readiness enquiry. Verify that an unrelated company, tenant, and account without stakeholder access cannot view the feed. A fixture email belonging to one visible intelligence GmbH stakeholder should open that stakeholder. If multiple eligible stakeholders share that address, CRM shows the ambiguity and omits the link.
+Only Academy administrators can create, rotate or revoke the shared secret. The Academy generates 32 random bytes, encodes them as 64 hexadecimal characters and encrypts the stored value with the application key. Protect the application key and retain it across releases. Audit events record the actor and action without key material. Existing `ACADEMY_CRM_SECRET` environment values and the private `academy_crm_secret` setting in `config.local.php` continue working until the first administrative change.
+
+**Secret erneuern** replaces the old key immediately. Update the CRM and repeat the two-sided test. Use this action if a secret was lost. **Zugriff widerrufen** removes the managed credential and blocks fallback to an old server key. A subsequent **Secret erstellen** establishes a new credential. Revocation does not delete enquiries. No database migration or Mailjet changes are required.
+
+## Verification
+
+Run `php tests/academy-crm.php` for signed reads, replay protection, lead projection, consent, key storage, rotation and revocation. Test both applications with synthetic data before production use. Verify that withdrawing an enquiry removes it on refresh and that a self-assessment only creates a lead after confirmed contact consent.
