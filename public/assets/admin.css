@@ -94,3 +94,7 @@
 
 @media(max-width:750px){.readiness-admin-filters{grid-template-columns:minmax(0,1fr)}}
 .readiness-admin [data-detail]{scroll-margin-top:90px}
+
+.scim-settings{margin-block-start:24px}
+.scim-settings code{overflow-wrap:anywhere}
+.scim-settings input[readonly]{width:100%;font-family:monospace}

@@ -10,6 +10,7 @@ require_once __DIR__ . '/sql-training.php';
 require_once __DIR__ . '/collaboration.php';
 require_once __DIR__ . '/mail.php';
 require_once __DIR__.'/academy-leads.php';
+require_once __DIR__.'/scim.php';
 require_once __DIR__ . '/password-recovery.php';
 require_once __DIR__ . '/php-runner.php';
 require_once __DIR__ . '/lab-api.php';
@@ -20,7 +21,7 @@ try {
     keyBytes(); sessionStart();
     $action = $_GET['action'] ?? 'bootstrap';
     $method = $_SERVER['REQUEST_METHOD'];
-    $readActions = ['admin.leads','lab.project.settings','lab.governance.context','lab.governance.overlay','lab.landscape.journeys','lab.projectplan.context','materials','admin.materials','canvas.list','canvas.get','lab.object','lab.projects','lab.info','ai.connections','admin.labs','admin.readiness','admin.readiness.directory','admin.readiness.detail','bootstrap','dashboard','projects','templates','files','file','chat','db.info','db.tables','db.overview','db.rows','admin.overview','admin.users','admin.groups','admin.templates','admin.template','admin.chat','training.info','training.table','teacher.participants','uploads.info','admin.mail','admin.mail.templates','profile','team','team.profile','converter.config','php.mode'];
+    $readActions = ['admin.leads','admin.scim','lab.project.settings','lab.governance.context','lab.governance.overlay','lab.landscape.journeys','lab.projectplan.context','materials','admin.materials','canvas.list','canvas.get','lab.object','lab.projects','lab.info','ai.connections','admin.labs','admin.readiness','admin.readiness.directory','admin.readiness.detail','bootstrap','dashboard','projects','templates','files','file','chat','db.info','db.tables','db.overview','db.rows','admin.overview','admin.users','admin.groups','admin.templates','admin.template','admin.chat','training.info','training.table','teacher.participants','uploads.info','admin.mail','admin.mail.templates','profile','team','team.profile','converter.config','php.mode'];
     if ($method !== 'GET' && $method !== 'POST') fail(405, 'Methode nicht erlaubt.');
     if (!in_array($action, $readActions, true) && $method !== 'POST') fail(405, 'Diese Aktion benötigt POST.');
     if (in_array($action, $readActions, true) && $method !== 'GET') fail(405, 'Diese Aktion benötigt GET.');
@@ -81,6 +82,8 @@ try {
         $_SESSION['auth_version'] = (int)$u['auth_version']+1; session_regenerate_id(true); audit($u['id'],'password.change'); jsonOut(['ok'=>true]);
     }
     if ($u['must_change_password']) fail(403,'Bitte ändern Sie zuerst Ihr vorläufiges Passwort.');
+    if ($action === 'admin.scim') jsonOut(scim_admin_state());
+    if ($action === 'admin.scim.rotate') jsonOut(scim_rotate($u, $data));
     if ($action === 'admin.crm.delivery.save') jsonOut(academyCrmDeliverySave($u, $data));
     if ($action === 'admin.crm.delivery.test') jsonOut(academyCrmDeliveryTest($u));
     if ($action === 'admin.crm.delivery.retire') jsonOut(academyCrmRetireLegacy($u));

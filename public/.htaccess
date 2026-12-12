@@ -17,6 +17,7 @@ AddType text/javascript .mjs
   RewriteRule ^(?:app|var|src|scripts|tests|docs|\.git|config)(?:/|\.|$) - [F,L]
   # Handle protocol endpoints internally before mod_dir adds a slash with 301.
   # MCP POST bodies and Bearer headers must survive either spelling of the URL.
+  RewriteRule ^scim/v2/(?:ServiceProviderConfig|Users(?:/[a-f0-9]{32})?)$ scim/v2/index.php [END]
   RewriteRule ^mcp/?$ mcp/index.php [END]
   RewriteRule ^oauth/(authorize|token|register|revoke)/?$ oauth/$1/index.php [END]
   RewriteRule ^\.well-known/oauth-authorization-server/?$ .well-known/oauth-authorization-server/index.php [END]

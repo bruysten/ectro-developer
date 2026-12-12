@@ -37,9 +37,9 @@ function recoveryMailVariables(array $u):array {
 
 // Reserve a send slot for every submitted address, even if no account exists.
 // This limit applies across IP addresses and never changes the public response.
-function preparePasswordRecovery(array $data): ?array {
+function preparePasswordRecovery(array $data, bool $invitation = false): ?array {
     $email = emailField($data);
-    return transaction(function () use ($email) {
+    return transaction(function () use ($email, $invitation) {
         query('DELETE FROM password_resets WHERE expires_at<=?', [time()]);
         query('DELETE FROM rate_limits WHERE expires<?', [time()]);
         $key = hash_hmac('sha256', 'password-recovery-email|'.$email, keyBytes());
@@ -52,7 +52,15 @@ function preparePasswordRecovery(array $data): ?array {
         $token = issuePasswordRecoveryToken($u);
         $hash = hash('sha256', $token);
         $url = passwordRecoveryOrigin(mailConfig()['app_url']).($u['role']==='admin'?'/admin/':'/').'#reset-password='.$token;
-        $mail = renderMailTemplate(recoveryMailTemplate('password_reset'),[...recoveryMailVariables($u),'reset_url'=>$url,'expires_minutes'=>30]);
+        $template = $invitation ? [
+            'subject' => 'ECTRO Academy · Zugang einrichten',
+            'body' => "Guten Tag,
+
+Ihr Zugang zur ECTRO Academy wurde freigegeben. Legen Sie über diesen Link Ihr Passwort fest. Der Link gilt {expires_minutes} Minuten und kann einmal verwendet werden.
+
+{reset_url}",
+        ] : recoveryMailTemplate('password_reset');
+        $mail = renderMailTemplate($template,[...recoveryMailVariables($u),'reset_url'=>$url,'expires_minutes'=>30]);
         return ['hash'=>$hash,'user_id'=>$u['id'],'message'=>[
             'To'=>[['Email'=>$email,'Name'=>$u['name']]], ...$mail,
             // Tracking must not rewrite the fragment containing the secret.
@@ -61,11 +69,12 @@ function preparePasswordRecovery(array $data): ?array {
     });
 }
 
-function deliverPasswordRecovery(?array $job, ?callable $transport=null): void {
-    if (!$job) return;
+function deliverPasswordRecovery(?array $job, ?callable $transport=null): ?string {
+    if (!$job) return null;
     $result = mailjetSend(mailConfig(), $job['message'], false, $transport);
     if ($result['status']==='failed') query('DELETE FROM password_resets WHERE token_hash=?', [$job['hash']]);
     audit($job['user_id'], 'password.recovery.request', ['delivery'=>$result['status']]);
+    return $result['status'];
 }
 
 function resetForgottenPassword(array $data): array {
