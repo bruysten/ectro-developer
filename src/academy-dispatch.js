@@ -24,7 +24,8 @@ export function dispatchTrial(minimum,compare){
 export function mountDispatchLab(root,t){
   const $=selector=>root.querySelector(selector);
   const title=t('Wann darf die KI den Versand freigeben?','When should AI release an order for dispatch?');
-  const lead=t('Eine KI liest Lieferadressen aus Bestellmails. Testen Sie an 100 fiktiven Aufträgen, wie viele das Team prüfen muss, damit kein Paket an die falsche Adresse geht.','AI reads delivery addresses from order emails. Test how many of 100 fictional orders your team needs to review to prevent misdeliveries.');
+  const intro=t('Das <strong>Datenfluss-Labor</strong> ist einer von vielen interaktiven Lernräumen der Academy. Hier probieren Sie Ideen aus und sehen sofort, was sie bewirken.','The <strong>Data Flow Lab</strong> is one of the Academy’s many interactive learning spaces. Try out ideas and see the results straight away.');
+  const lead=t('In diesem Beispiel liest eine KI Lieferadressen aus 100 fiktiven Bestellmails. Welche Regel fängt alle Adressfehler mit möglichst wenigen manuellen Prüfungen ab?','In this example, AI reads delivery addresses from 100 sample order emails. Which rule catches every address error with the fewest manual checks?');
   const labels={sent:t('Richtig freigegeben','Correctly released'),review:t('Zur Prüfung im Team','Sent for review'),error:t('Falsch freigegeben','Incorrectly released')};
   const orderName=t('Auftrag','Order');
   const steps=[
@@ -40,7 +41,7 @@ export function mountDispatchLab(root,t){
     t('Wie viele Fehlfreigaben und manuelle Prüfungen gibt es im Praxistest?','How many incorrect approvals and manual reviews occur in the pilot?')
   ];
   root.innerHTML=`
-    <div class="ac-lab-intro"><h2 id="ac-trial-title">${title}</h2><p>${lead}</p></div>
+    <div class="ac-lab-intro"><h2 id="ac-trial-title">${title}</h2><div class="ac-lab-copy"><p>${intro}</p><p>${lead}</p></div></div>
     <div class="ac-trial">
       <div class="ac-trace">
         <div class="ac-trace-head"><small>${t('Digitale Landkarte','Digital map')}</small>
@@ -65,7 +66,7 @@ export function mountDispatchLab(root,t){
     </div>
     <div class="ac-trial-tools"><button class="ac-link" data-print><i class="icon" aria-hidden="true">download</i>${t('Ergebnis & Checkliste als PDF speichern','Save results & checklist as PDF')}</button>
       <button class="ac-link" data-request="4">${t('Eigenen Prozess im Workshop testen','Test your workflow in a workshop')} <span>↗</span></button></div>
-    <div class="ac-print"><small>ECTRO Academy Labs</small><h1>${title}</h1><p>${lead}</p><h3>${t('Ihre Simulation','Your simulation')}</h3><p id="ac-trial-summary"></p><h3>${t('Checkliste für den Praxistest','Pilot checklist')}</h3>${checklist.map(q=>`<p>□ ${q}</p>`).join('')}</div>`;
+    <div class="ac-print"><small>ECTRO Academy Labs · ${t('Beispiel aus dem Datenfluss-Labor','Example from the Data Flow Lab')}</small><h1>${title}</h1><p>${lead}</p><h3>${t('Ihre Simulation','Your simulation')}</h3><p id="ac-trial-summary"></p><h3>${t('Checkliste für den Praxistest','Pilot checklist')}</h3>${checklist.map(q=>`<p>□ ${q}</p>`).join('')}</div>`;
   const threshold=$('#ac-min'),compare=$('.ac-compare input'),dots=root.querySelectorAll('.ac-dots i');
   const picker=$('.ac-trace select');
   const step=i=>$('[data-step="'+i+'"] strong');
