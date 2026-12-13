@@ -46,9 +46,12 @@ export function academyHome(root,{api}){
         <div><div class="ac-tabs">${[t('Menschen','People'),'Teams',t('Organisation','Organisation')].map((x,i)=>`<button data-path="${i}">${x}</button>`).join('')}</div><div id="ac-programmes"></div></div>
       </section>
       <div class="ac-tint"><section id="labs" class="ac-wrap ac-section">
-        <small>02 / ECTRO Academy Labs</small>
+        <div class="ac-lab-nav">
+          <div><small>02 / ECTRO Academy Labs</small><span>${t('Beispiel aus dem Datenfluss-Labor','Example from the Data Flow Lab')}</span></div>
+          <a class="ac-link" href="#more-labs">${t('Weitere Labs','More labs')} <span aria-hidden="true">↓</span></a>
+        </div>
         <div id="ac-lab" role="group" aria-labelledby="ac-trial-title"></div>
-        <div class="ac-lab-list">
+        <div class="ac-lab-list" id="more-labs">
           <div><h3>${t('Vom Experiment zur eigenen Organisation','From experiment to organisation')}</h3>
             <p>${t('In den Academy Labs arbeiten Sie mit Ihren eigenen Abläufen. Wählen Sie, was Sie mit Ihrem Team vertiefen möchten.','Use your own workflows in the Academy Labs. Choose what to explore with your team.')}</p>
           </div>
@@ -196,6 +199,6 @@ export function academyHome(root,{api}){
   const interest=new URLSearchParams(location.search).get('interest');
   if(interest && [...form.elements.interest.options].some(o=>o.value===interest))form.elements.interest.value=interest;
   if(location.hash==='#login'){expand(true);email.focus();}
-  if(['#contact','#people','#labs','#offers'].includes(location.hash))requestAnimationFrame(()=>$(location.hash)?.scrollIntoView());
+  if(['#contact','#people','#labs','#more-labs','#offers'].includes(location.hash))requestAnimationFrame(()=>$(location.hash)?.scrollIntoView());
   orbit($('canvas'));
 }
