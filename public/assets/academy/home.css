@@ -79,6 +79,8 @@
 .ac-lab-intro{margin:22px 0 34px}
 .ac-lab-intro h2{margin:0;max-width:22ch}
 .ac-lab-intro p,.ac-lab-list p{margin:0}
+.ac-lab-copy strong{color:#1a1c1c;font-weight:600}
+.ac-lab-copy p+p{margin-top:12px}
 .ac-lab-list{align-items:start;margin-top:clamp(44px,6vw,92px)}
 .ac-lab-list h3{margin:18px 0;max-width:24ch}
 .ac-lab-list details p{margin:14px 0}
