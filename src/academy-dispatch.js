@@ -40,14 +40,17 @@ export function mountDispatchLab(root,t){
     t('Wie viele Fehlfreigaben und manuelle Prüfungen gibt es im Praxistest?','How many incorrect approvals and manual reviews occur in the pilot?')
   ];
   root.innerHTML=`
-    <div class="ac-lab-intro">
-      <h2 id="ac-trial-title">${title}</h2>
-      <div class="ac-lab-test">
-        <div class="ac-lab-result"><strong></strong> <span></span></div>
-        <button type="button" class="ac-link" data-try-crm aria-controls="ac-compare"><i class="icon" aria-hidden="true">science</i><span></span></button>
-      </div>
-    </div>
     <div class="ac-trial">
+      <div class="ac-lab-intro">
+        <div>
+          <div id="ac-lab-name"><i class="icon" aria-hidden="true">science</i>${t('Datenfluss-Labor','Data Flow Lab')}</div>
+          <h3 id="ac-trial-title">${title}</h3>
+        </div>
+        <div class="ac-lab-test">
+          <div class="ac-lab-result"><strong></strong> <span></span></div>
+          <button type="button" class="ac-link" data-try-crm aria-controls="ac-compare"><span></span></button>
+        </div>
+      </div>
       <div class="ac-trace">
         <div class="ac-trace-head"><small>${t('Digitale Landkarte','Digital map')}</small>
           <select aria-label="${t('Auftrag ansehen','Inspect order')}">${orders.map(({id})=>`<option value="${id}" ${id===17?'selected':''}>${orderName} ${id}</option>`).join('')}</select>

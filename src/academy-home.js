@@ -47,10 +47,11 @@ export function academyHome(root,{api}){
       </section>
       <div class="ac-tint"><section id="labs" class="ac-wrap ac-section">
         <div class="ac-lab-nav">
-          <div><small>02 / ECTRO Academy Labs</small><span>${t('Beispiel aus dem Datenfluss-Labor','Example from the Data Flow Lab')}</span></div>
+          <small>02 / ${t('Zum Ausprobieren','Try it out')}</small>
           <a class="ac-link" href="#more-labs">${t('Weitere Labs','More labs')} <span aria-hidden="true">↓</span></a>
         </div>
-        <div id="ac-lab" role="group" aria-labelledby="ac-trial-title"></div>
+        <h2>${t('Ein Beispiel aus den','An example from the')} <em>Academy Labs.</em></h2>
+        <div id="ac-lab" role="group" aria-labelledby="ac-lab-name ac-trial-title"></div>
         <div class="ac-lab-list" id="more-labs">
           <div><h3>${t('Vom Experiment zur eigenen Organisation','From experiment to organisation')}</h3>
             <p>${t('In den Academy Labs arbeiten Sie mit Ihren eigenen Abläufen. Wählen Sie, was Sie mit Ihrem Team vertiefen möchten.','Use your own workflows in the Academy Labs. Choose what to explore with your team.')}</p>
