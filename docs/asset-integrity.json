@@ -85,5 +85,7 @@
   "public/assets/academy/tim.png": "cc88e7d13429a1579c8c4689d2d7bde5687943c4ba20153957eeb9b00bf91a14",
   "public/assets/academy/teamcheck.css": "517a41219d6bc0f5461a524bae8673f0b996aa9f9de2fb7bec12f2c394a2885d",
   "public/assets/academy/teamcheck.js": "745779e3386b87637c430b73b7b14cf26ba903ce3c5871b70fb2d78cc919ff4e",
-  "public/assets/academy/form-guard.js": "a6ca68688b18e36879df79685eac9e9b99a17a46f222b8f60f1c4b8915ae0ed5"
+  "public/assets/academy/form-guard.js": "a6ca68688b18e36879df79685eac9e9b99a17a46f222b8f60f1c4b8915ae0ed5",
+  "public/assets/diagnostics/check.css": "8f16e8158886589447dc8f14003aaaa07ee683625589d01f782f0376a81817ad",
+  "public/assets/diagnostics/check.js": "8020af453d9048357a6111977bbff71c2841c08163659dd0e610569af10ce3b8"
 }
